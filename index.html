@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CXR Reader — Hospital Medicine Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg-2: #161616;
+    --bg-3: #1c1c1c;
+    --border: #2a2a2a;
+    --border-2: #3a3a3a;
+    --text: #e8e8e8;
+    --text-dim: #999;
+    --text-faint: #666;
+    --gold: #c9a84c;
+    --gold-dim: #9a7f37;
+    --green: #5fa86d;
+    --red: #c75050;
+    --blue: #5a8fb8;
+    --serif: 'Libre Baskerville', Georgia, serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--serif);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at top left, rgba(201,168,76,0.04), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(90,143,184,0.03), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 28px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 22px;
+    margin-bottom: 32px;
+  }
+  .brand-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.15;
+    margin-top: 14px;
+    letter-spacing: -0.01em;
+  }
+  h1 .accent {
+    color: var(--gold);
+    font-style: italic;
+    font-weight: 400;
+  }
+  .tagline {
+    margin-top: 10px;
+    color: var(--text-dim);
+    font-style: italic;
+    font-size: 15px;
+    max-width: 720px;
+  }
+
+  /* NAV TABS */
+  nav.tabs {
+    display: flex;
+    gap: 0;
+    margin: 28px 0 36px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .tab {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 12px 18px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 700;
+    margin: 30px 0 12px;
+    letter-spacing: -0.005em;
+  }
+  h2:first-child { margin-top: 0; }
+  h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 22px 0 10px;
+    font-weight: 700;
+  }
+  h4 {
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 700;
+    margin: 18px 0 8px;
+    color: var(--text);
+  }
+  p { margin: 0 0 12px; color: var(--text); }
+  p.dim { color: var(--text-dim); }
+  ul, ol { margin: 8px 0 14px 22px; }
+  li { margin-bottom: 6px; }
+  strong { color: var(--gold); font-weight: 700; }
+  em { color: var(--text); font-style: italic; }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg-3);
+    padding: 2px 6px;
+    border-radius: 2px;
+    color: var(--gold);
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    padding: 22px 24px;
+    margin-bottom: 16px;
+  }
+  .card.tight { padding: 16px 20px; }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+    margin: 16px 0 22px;
+  }
+  .approach-step {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--gold);
+    padding: 14px 18px;
+    margin-bottom: 10px;
+  }
+  .approach-step .letter {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .approach-step h4 { margin: 0 0 6px; }
+
+  /* TABLES */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg-3);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 700;
+  }
+  td { color: var(--text); }
+  td.diff-key { font-weight: 700; color: var(--gold); }
+
+  /* CXR ILLUSTRATION */
+  .cxr-svg {
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    display: block;
+    margin: 14px auto;
+    max-width: 100%;
+  }
+
+  /* SIGN FIGURES — inline schematics for Signs & Patterns section */
+  .sign-fig {
+    margin: 14px 0 22px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    padding: 16px 18px;
+  }
+  .sign-fig.compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .sign-fig.triple {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .sign-fig-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .sign-fig-panel svg {
+    width: 100%;
+    height: auto;
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  .sign-fig-panel .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-align: center;
+    margin-top: 8px;
+    line-height: 1.4;
+  }
+  .sign-fig-panel .sublabel {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: var(--text-faint);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-align: center;
+    margin-top: 2px;
+  }
+  .sign-fig-caption {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-top: 12px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  @media (max-width: 680px) {
+    .sign-fig.triple { grid-template-columns: 1fr; }
+    .sign-fig.compare { grid-template-columns: 1fr; }
+  }
+
+  /* QBANK */
+  .qbank-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .qcounter {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .qstats {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .qstats .correct { color: var(--green); }
+  .qstats .incorrect { color: var(--red); }
+
+  .question-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    padding: 26px 28px;
+  }
+  .qtopic {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .vignette {
+    font-size: 15px;
+    line-height: 1.65;
+    margin-bottom: 18px;
+  }
+  .lab-table {
+    margin: 12px 0 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .lab-table td { padding: 6px 12px; }
+  .lab-table td:first-child { color: var(--text-dim); width: 40%; }
+  .lab-table td:last-child { color: var(--text); font-weight: 500; }
+
+  .cxr-img-block {
+    background: #050505;
+    border: 1px solid var(--border);
+    padding: 12px;
+    text-align: center;
+    margin: 14px 0;
+  }
+  .cxr-img-block .caption {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .qstem {
+    font-weight: 700;
+    margin: 18px 0 14px;
+    font-size: 15px;
+  }
+  .choices { list-style: none; margin: 0; padding: 0; }
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    background: var(--bg-3);
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .choice:hover { border-color: var(--border-2); background: #222; }
+  .choice .letter {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 700;
+    min-width: 18px;
+  }
+  .choice.selected {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.06);
+  }
+  .choice.correct {
+    border-color: var(--green);
+    background: rgba(95,168,109,0.08);
+  }
+  .choice.correct .letter { color: var(--green); }
+  .choice.incorrect {
+    border-color: var(--red);
+    background: rgba(199,80,80,0.08);
+  }
+  .choice.incorrect .letter { color: var(--red); }
+  .choice.locked { pointer-events: none; }
+
+  .submit-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn:hover { background: var(--gold); color: var(--bg); }
+  .btn.secondary { border-color: var(--border-2); color: var(--text-dim); }
+  .btn.secondary:hover { background: var(--border-2); color: var(--text); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn:disabled:hover { background: transparent; color: var(--gold); }
+
+  .explanation {
+    margin-top: 24px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+  .explanation.show { display: block; animation: fadeIn 0.3s ease; }
+  .exp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .exp-verdict {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .exp-verdict.right { color: var(--green); }
+  .exp-verdict.wrong { color: var(--red); }
+  .pct-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+  .pct-track {
+    width: 100px;
+    height: 6px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .pct-fill {
+    height: 100%;
+    background: var(--gold);
+  }
+
+  .exp-section { margin-bottom: 18px; }
+  .exp-section h5 {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .choice-exp {
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    background: var(--bg-3);
+    border-left: 2px solid var(--border-2);
+    font-size: 13.5px;
+  }
+  .choice-exp.is-correct { border-left-color: var(--green); }
+  .choice-exp.is-incorrect { border-left-color: var(--red); }
+  .choice-exp strong { color: var(--text); }
+  .choice-exp .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-right: 6px;
+  }
+  .choice-exp.is-correct .label { color: var(--green); }
+  .choice-exp.is-incorrect .label { color: var(--red); }
+
+  .key-discrim {
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--gold);
+    padding: 14px 18px;
+    margin: 12px 0;
+    font-style: italic;
+    font-size: 14px;
+  }
+  .key-discrim::before {
+    content: 'KEY DISCRIMINATOR';
+    display: block;
+    font-family: var(--mono);
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .navigator {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+    gap: 6px;
+    margin-top: 24px;
+    padding: 16px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+  }
+  .nav-cell {
+    aspect-ratio: 1;
+    border: 1px solid var(--border-2);
+    background: var(--bg-3);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .nav-cell:hover { border-color: var(--gold); color: var(--gold); }
+  .nav-cell.current { border-color: var(--gold); background: rgba(201,168,76,0.1); color: var(--gold); }
+  .nav-cell.right { background: rgba(95,168,109,0.15); color: var(--green); border-color: var(--green); }
+  .nav-cell.wrong { background: rgba(199,80,80,0.15); color: var(--red); border-color: var(--red); }
+
+  /* SYSTEMATIC APPROACH */
+  .abcdefghi {
+    counter-reset: step;
+  }
+  .abcdefghi .approach-step {
+    counter-increment: step;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 680px) {
+    .wrap { padding: 22px 18px 60px; }
+    h1 { font-size: 28px; }
+    .question-card { padding: 20px 18px; }
+    table { font-size: 12.5px; }
+    th, td { padding: 8px 9px; }
+    .tab { padding: 10px 13px; font-size: 10px; letter-spacing: 0.15em; }
+  }
+
+  /* DISCLAIMER FOOTER */
+  footer {
+    margin-top: 60px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.1em;
+    text-align: center;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ============ HEADER ============ -->
+<header>
+  <div class="brand-row">
+    <div class="brand">◆ CXR Reader — Hospital Medicine Edition</div>
+    <div class="meta">v1.0 · Inpatient Focus</div>
+  </div>
+  <h1>Reading the Chest Film <span class="accent">like a radiologist</span></h1>
+  <p class="tagline">A systematic approach to chest radiography for the hospitalist. Built around the patterns you actually see on rounds — pneumonia vs CHF, the missed pneumothorax, the silhouette you should have caught, and the differentials that send people back to imaging.</p>
+</header>
+
+<!-- ============ TAB NAV ============ -->
+<nav class="tabs">
+  <button class="tab active" data-tab="primer">Primer</button>
+  <button class="tab" data-tab="approach">Systematic Approach</button>
+  <button class="tab" data-tab="signs">Signs & Patterns</button>
+  <button class="tab" data-tab="differentials">Differentials</button>
+  <button class="tab" data-tab="qbank">Question Bank</button>
+</nav>
+
+<!-- ============ PRIMER ============ -->
+<section class="section active" id="primer">
+  <h2>Foundations</h2>
+  <p>The chest X-ray is the most ordered film in hospital medicine, and most are read poorly. Not because they're hard, but because they're read without a system. A radiologist isn't smarter than you — they're more <em>consistent</em>. They look at every film the same way, in the same order, every time. That's what we'll build.</p>
+
+  <h3>The Views You'll See</h3>
+  <div class="card-grid">
+    <div class="card tight">
+      <h4>PA (Posteroanterior)</h4>
+      <p class="dim">Beam goes back-to-front, patient upright, taken at full inspiration. The standard. Cardiac silhouette is accurate; you can trust the cardiothoracic ratio (normal &lt;0.5).</p>
+    </div>
+    <div class="card tight">
+      <h4>AP (Anteroposterior)</h4>
+      <p class="dim">Portable film on a sick patient. Beam front-to-back. <strong>Magnifies the heart</strong> — never call cardiomegaly on an AP. Often supine or semi-upright, which redistributes fluid and gas in ways that mislead.</p>
+    </div>
+    <div class="card tight">
+      <h4>Lateral</h4>
+      <p class="dim">Adds the third dimension. Indispensable for retrocardiac opacities (LLL pneumonia), small pleural effusions (blunted posterior costophrenic angle), and anterior mediastinal masses.</p>
+    </div>
+    <div class="card tight">
+      <h4>Lateral Decubitus</h4>
+      <p class="dim">Patient on their side. Free pleural fluid layers along the dependent side — detects effusions as small as 5 mL when upright misses 200 mL.</p>
+    </div>
+  </div>
+
+  <h3>Technical Quality — Check Before You Read</h3>
+  <table>
+    <thead><tr><th>Parameter</th><th>What "Adequate" Looks Like</th><th>Why It Matters</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Rotation</td><td>Medial clavicles equidistant from the spinous process</td><td>Rotation creates pseudo-mediastinal widening and asymmetric lung translucency that mimics pneumothorax</td></tr>
+      <tr><td class="diff-key">Inspiration</td><td>9–10 posterior ribs (or 6 anterior) above the diaphragm</td><td>Poor inspiration crowds vessels at the bases and fakes interstitial edema or basilar pneumonia</td></tr>
+      <tr><td class="diff-key">Penetration</td><td>You should faintly see vertebrae through the heart</td><td>Underpenetrated films make everything look opaque; overpenetrated films erase subtle infiltrates</td></tr>
+      <tr><td class="diff-key">Position</td><td>Confirmed upright vs supine</td><td>Supine films redistribute pleural fluid as a hazy whiteout and hide pneumothoraces in the deep sulcus</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The Hospitalist's Real Question</h3>
+  <p>The radiology read is gold, but it can be hours away — and at 2 AM your decision tree doesn't wait. You don't need to replace the radiologist. You need to answer four questions at the bedside:</p>
+  <ol>
+    <li>Is this an <strong>acute change</strong> from the prior film?</li>
+    <li>Is there something I need to <strong>act on right now</strong> (tension PTX, misplaced line, free air)?</li>
+    <li>Does the film <strong>support or refute</strong> my working diagnosis?</li>
+    <li>Do I need <strong>more imaging</strong> (CT, lateral, decubitus), and can I justify it?</li>
+  </ol>
+</section>
+
+<!-- ============ SYSTEMATIC APPROACH ============ -->
+<section class="section" id="approach">
+  <h2>The ABCDEFGHI Approach</h2>
+  <p>Every radiologist has a system. The labels vary; the principle doesn't: <em>look at the same things in the same order every time.</em> This is the version best suited to the inpatient setting, where you're often comparing films and hunting for one specific change.</p>
+
+  <div class="abcdefghi">
+    <div class="approach-step">
+      <div class="letter">A — Airway</div>
+      <h4>Trachea midline; check for deviation</h4>
+      <p class="dim">Tracheal deviation is a hard sign. <strong>Pulled toward</strong> a process = volume loss (atelectasis, fibrosis, post-pneumonectomy). <strong>Pushed away</strong> = volume-occupying process (tension pneumothorax, large pleural effusion, mass). Also check ETT position: tip should sit 3–5 cm above the carina (carina is at T4–T5).</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">B — Bones & Soft Tissue</div>
+      <h4>Ribs, clavicles, spine, shoulder girdles</h4>
+      <p class="dim">Easy to skip and full of findings: rib fractures (don't miss the patient who fell and now has a "pneumonia" that's actually a pulmonary contusion), lytic lesions (myeloma, mets), subcutaneous emphysema, mastectomy (asymmetric lucency of the lung field that isn't pneumothorax). Look at the bones <em>before</em> the lungs distract you.</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">C — Cardiac Silhouette</div>
+      <h4>Size, contour, position</h4>
+      <p class="dim">Cardiothoracic ratio &lt;0.5 on PA. AP magnifies, so don't call cardiomegaly on portables. A globular ("water-bottle") heart suggests pericardial effusion. Left atrial enlargement: double density behind the right heart border, splayed carina &gt;90°, elevated left main bronchus.</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">D — Diaphragm</div>
+      <h4>Both hemidiaphragms, costophrenic angles, sub-diaphragmatic air</h4>
+      <p class="dim">Right is normally 1–2 cm higher than left (liver). Flattening = hyperinflation (COPD). Blunted costophrenic angle = pleural effusion (need ~200 mL on upright PA to see). <strong>Free air under the diaphragm</strong> on upright film = perforated viscus until proven otherwise — get a surgeon on the phone before you finish the rest of the read.</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">E — Effusions & Edges</div>
+      <h4>Pleural surfaces, costophrenic & cardiophrenic angles</h4>
+      <p class="dim">Trace the pleural line all the way around. Look for the meniscus of an effusion, the visceral pleural line of a pneumothorax (no lung markings beyond it), and the deep sulcus sign on supine films (a too-deep, too-lucent costophrenic angle indicates anterior pneumothorax in a patient who can't sit up).</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">F — Fields (Lungs)</div>
+      <h4>Compare zone-by-zone, side-to-side</h4>
+      <p class="dim">Mentally divide each lung into upper, middle, lower zones. Compare same zones across midline — asymmetry is your friend. Look for: consolidation (lobar pneumonia preserves volume; collapse loses volume), interstitial markings (Kerley B, peribronchial cuffing), nodules, cavitation, air bronchograms. The hila should be roughly symmetric; left is slightly higher than right.</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">G — Great Vessels & Mediastinum</div>
+      <h4>Mediastinal width, aortic knob, pulmonary arteries</h4>
+      <p class="dim">Mediastinal widening on supine AP is over-called — but on an upright PA it earns a CTA aorta in the right clinical context (chest pain, hypertension, pulse asymmetry). Enlarged pulmonary arteries suggest pulmonary hypertension. Lost aortic knob contour or apicocapital opacity may indicate aortic pathology or apical mass.</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">H — Hila</div>
+      <h4>Size, density, symmetry</h4>
+      <p class="dim">Hilar enlargement: lymphadenopathy (sarcoid is symmetric; lymphoma and TB are often asymmetric; malignancy is unilateral until proven otherwise), pulmonary arteries (PAH), or mass. Increased density at the hilum without enlargement (the "hilar overlay sign") suggests a mass behind or in front of the hilum rather than of it.</p>
+    </div>
+
+    <div class="approach-step">
+      <div class="letter">I — Instruments & Lines</div>
+      <h4>ETT, central lines, NG/OG, chest tubes, ICDs, pacers</h4>
+      <p class="dim">Save for last but never skip. <strong>ETT</strong>: 3–5 cm above carina (T4–T5), avoid right mainstem. <strong>Central line</strong>: tip in distal SVC / cavoatrial junction (not the right atrium, not crossing midline). <strong>NG tube</strong>: tip should be below the diaphragm with the side-port past the GE junction. <strong>Chest tube</strong>: last side-hole inside the pleural space. Every line is a chance to catch a complication before the patient does.</p>
+    </div>
+  </div>
+
+  <h3>Comparison Films — The Hospitalist's Superpower</h3>
+  <p>Always pull the prior. A new infiltrate in an old smoker is worrying; the same infiltrate that has been stable for 4 years is a scar. Half of "is this real?" questions are answered by the comparison film, not the new one. Make this a reflex.</p>
+</section>
+
+<!-- ============ SIGNS & PATTERNS ============ -->
+<section class="section" id="signs">
+  <h2>Signs Every Hospitalist Should Recognize</h2>
+  <p>Radiology has a vocabulary. Knowing the names of these signs is more than trivia — each one localizes pathology to a specific anatomic compartment, which is exactly what changes your management.</p>
+
+  <h3>The Silhouette Sign</h3>
+  <p>The single most useful sign on the CXR. <strong>An intrathoracic structure of water/soft-tissue density adjacent to another structure of the same density will obliterate the border between them.</strong> Loss of a normal silhouette tells you <em>where</em> the abnormality lives.</p>
+
+  <div class="sign-fig triple">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.55">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <!-- Heart with both borders visible (sharp) -->
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85" stroke="#c9a84c" stroke-width="1"/>
+        <!-- Both hemidiaphragms sharp -->
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a" stroke="#c9a84c" stroke-width="0.8"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a" stroke="#c9a84c" stroke-width="0.8"/>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">NORMAL</text>
+      </svg>
+      <div class="label">Normal</div>
+      <div class="sublabel">All borders sharp</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.55">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <!-- RML consolidation - obliterates RIGHT HEART BORDER -->
+        <ellipse cx="115" cy="195" rx="55" ry="38" fill="#d0d0d0" opacity="0.72"/>
+        <ellipse cx="118" cy="190" rx="42" ry="28" fill="#e0e0e0" opacity="0.55"/>
+        <!-- Heart silhouette - right border lost (no gold outline on right) -->
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- Left heart border still visible -->
+        <path d="M 222 200 Q 215 140 180 130" stroke="#c9a84c" stroke-width="1" fill="none"/>
+        <path d="M 180 245 Q 215 240 222 200" stroke="#c9a84c" stroke-width="1" fill="none"/>
+        <!-- Right hemidiaphragm preserved (sharp) -->
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a" stroke="#c9a84c" stroke-width="0.8"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a" stroke="#c9a84c" stroke-width="0.8"/>
+        <!-- Arrow pointing to lost right heart border -->
+        <line x1="100" y1="155" x2="148" y2="190" stroke="#c75050" stroke-width="1.4"/>
+        <polygon points="148,190 140,184 142,193" fill="#c75050"/>
+        <text x="80" y="148" fill="#c75050" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">BORDER LOST</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">RML PNEUMONIA</text>
+      </svg>
+      <div class="label">RML Pneumonia</div>
+      <div class="sublabel">Right heart border lost · diaphragm sharp</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.55">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <!-- Heart silhouette - both borders preserved -->
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85" stroke="#c9a84c" stroke-width="1"/>
+        <!-- RLL consolidation - obliterates RIGHT HEMIDIAPHRAGM -->
+        <ellipse cx="100" cy="232" rx="65" ry="38" fill="#d0d0d0" opacity="0.72"/>
+        <ellipse cx="105" cy="226" rx="50" ry="28" fill="#e0e0e0" opacity="0.55"/>
+        <!-- Right hemidiaphragm LOST (no gold stroke) -->
+        <!-- Left hemidiaphragm sharp -->
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a" stroke="#c9a84c" stroke-width="0.8"/>
+        <!-- Arrow pointing to lost diaphragm -->
+        <line x1="70" y1="280" x2="110" y2="248" stroke="#c75050" stroke-width="1.4"/>
+        <polygon points="110,248 102,250 105,258" fill="#c75050"/>
+        <text x="65" y="295" fill="#c75050" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">DIAPHRAGM LOST</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">RLL PNEUMONIA</text>
+      </svg>
+      <div class="label">RLL Pneumonia</div>
+      <div class="sublabel">Right hemidiaphragm lost · heart border sharp</div>
+    </div>
+    <div class="sign-fig-caption" style="grid-column: 1 / -1">Same opacity, different lobe — the silhouette tells you which.</div>
+  </div>
+
+  <table>
+    <thead><tr><th>Lost Silhouette</th><th>Localizes To</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Right heart border</td><td>Right middle lobe</td></tr>
+      <tr><td class="diff-key">Right hemidiaphragm</td><td>Right lower lobe</td></tr>
+      <tr><td class="diff-key">Left heart border</td><td>Lingula (LUL)</td></tr>
+      <tr><td class="diff-key">Left hemidiaphragm</td><td>Left lower lobe</td></tr>
+      <tr><td class="diff-key">Aortic knob</td><td>Apicoposterior left upper lobe</td></tr>
+      <tr><td class="diff-key">Descending aorta</td><td>Left lower lobe</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The Air Bronchogram</h3>
+  <p>Branching black tubes visible inside a white opacity. Means the airways are <strong>patent</strong> while the surrounding alveoli are filled. Tells you the process is <em>alveolar</em> (pneumonia, pulmonary edema, hemorrhage, ARDS, lymphoma/BAC) and <em>not</em> a mass or central obstruction with collapse (where the bronchi would be cut off).</p>
+
+  <div class="sign-fig compare">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 280" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="280" fill="#0a0a0a"/>
+        <!-- Magnified view of a consolidated lobe -->
+        <ellipse cx="180" cy="140" rx="140" ry="100" fill="#d0d0d0" opacity="0.78"/>
+        <ellipse cx="180" cy="135" rx="110" ry="78" fill="#e0e0e0" opacity="0.5"/>
+        <!-- Branching air bronchograms (patent airways visible as black branching tubes) -->
+        <path d="M 180 60 L 180 130 L 160 165 L 145 200" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M 180 130 L 200 160 L 215 195" stroke="#0a0a0a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M 160 165 L 138 180" stroke="#0a0a0a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M 200 160 L 222 175" stroke="#0a0a0a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M 145 200 L 125 215" stroke="#0a0a0a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M 215 195 L 235 210" stroke="#0a0a0a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <!-- Annotation -->
+        <line x1="265" y1="105" x2="210" y2="150" stroke="#c9a84c" stroke-width="1.2"/>
+        <polygon points="210,150 218,148 215,156" fill="#c9a84c"/>
+        <text x="265" y="98" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">PATENT AIRWAY</text>
+        <text x="180" y="260" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">CONSOLIDATION + BRONCHOGRAMS</text>
+      </svg>
+      <div class="label">Alveolar Filling</div>
+      <div class="sublabel">Pneumonia · edema · hemorrhage · ARDS</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 280" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="280" fill="#0a0a0a"/>
+        <!-- Mass causing post-obstructive collapse -->
+        <ellipse cx="180" cy="140" rx="140" ry="100" fill="#d0d0d0" opacity="0.78"/>
+        <ellipse cx="180" cy="135" rx="110" ry="78" fill="#e0e0e0" opacity="0.5"/>
+        <!-- Central tumor mass cutting off the bronchus -->
+        <ellipse cx="180" cy="120" rx="22" ry="20" fill="#7a7a7a" stroke="#c9a84c" stroke-width="1.5"/>
+        <!-- Bronchus stub above the mass (cut off) -->
+        <path d="M 180 60 L 180 100" stroke="#0a0a0a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <!-- NO bronchograms below - bronchi are obstructed -->
+        <!-- Annotation -->
+        <line x1="275" y1="105" x2="200" y2="120" stroke="#c9a84c" stroke-width="1.2"/>
+        <polygon points="200,120 208,116 207,124" fill="#c9a84c"/>
+        <text x="275" y="98" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">OBSTRUCTING MASS</text>
+        <line x1="90" y1="200" x2="155" y2="170" stroke="#c75050" stroke-width="1.2"/>
+        <polygon points="155,170 148,170 151,178" fill="#c75050"/>
+        <text x="85" y="215" fill="#c75050" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">NO BRONCHOGRAMS</text>
+        <text x="180" y="260" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">POST-OBSTRUCTIVE COLLAPSE</text>
+      </svg>
+      <div class="label">Obstructed Bronchus</div>
+      <div class="sublabel">Central mass · mucus plug · foreign body</div>
+    </div>
+    <div class="sign-fig-caption" style="grid-column: 1 / -1">Bronchograms = alveolar disease. No bronchograms in opacity = suspect obstruction.</div>
+  </div>
+
+  <h3>Kerley B Lines</h3>
+  <p>Short (1–2 cm), horizontal, peripheral lines reaching the pleural surface — classically at the lateral costophrenic angles. They represent <strong>thickened interlobular septa</strong> from interstitial fluid. In the right context (CHF), they're the earliest interstitial sign of pulmonary edema, often appearing before frank alveolar flooding.</p>
+
+  <div class="sign-fig">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="240" fill="#0a0a0a"/>
+        <!-- Zoomed view: right costophrenic angle close-up -->
+        <!-- Lateral chest wall -->
+        <line x1="40" y1="20" x2="40" y2="220" stroke="#5a5a5a" stroke-width="2"/>
+        <!-- Curve of hemidiaphragm coming up from below -->
+        <path d="M 40 200 Q 180 160 340 145" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <!-- Subtle lung markings (vessels) -->
+        <g stroke="#3a3a3a" stroke-width="0.8" fill="none" opacity="0.4">
+          <path d="M 200 60 Q 220 90 240 130"/>
+          <path d="M 240 70 Q 250 100 260 135"/>
+          <path d="M 180 80 Q 195 110 210 140"/>
+        </g>
+        <!-- Kerley B lines: short horizontal lines reaching the pleural surface (left/lateral edge) -->
+        <g stroke="#e0e0e0" stroke-width="1.4" opacity="0.95">
+          <line x1="42" y1="55" x2="68" y2="55"/>
+          <line x1="42" y1="68" x2="65" y2="68"/>
+          <line x1="42" y1="82" x2="70" y2="82"/>
+          <line x1="42" y1="98" x2="62" y2="98"/>
+          <line x1="42" y1="115" x2="68" y2="115"/>
+          <line x1="42" y1="132" x2="70" y2="132"/>
+          <line x1="42" y1="150" x2="65" y2="150"/>
+          <line x1="42" y1="168" x2="68" y2="168"/>
+          <line x1="42" y1="185" x2="62" y2="185"/>
+        </g>
+        <!-- Annotation -->
+        <line x1="180" y1="60" x2="80" y2="115" stroke="#c9a84c" stroke-width="1.2"/>
+        <polygon points="80,115 88,112 86,120" fill="#c9a84c"/>
+        <text x="220" y="60" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle">KERLEY B LINES</text>
+        <text x="220" y="75" fill="#999" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">short · horizontal · peripheral</text>
+        <text x="220" y="88" fill="#999" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">reaching the pleural surface</text>
+        <!-- Anatomic labels -->
+        <text x="48" y="218" fill="#666" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="start" transform="rotate(-90 48 218)">CHEST WALL</text>
+        <text x="220" y="180" fill="#666" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">DIAPHRAGM</text>
+      </svg>
+      <div class="label">Kerley B Lines · Lateral Costophrenic Detail</div>
+      <div class="sublabel">Thickened interlobular septa from interstitial fluid</div>
+    </div>
+  </div>
+
+  <h3>Cephalization / Vascular Redistribution</h3>
+  <p>On a normal upright film, the lower-lobe vessels are larger than the upper-lobe vessels (gravity). In LV failure, elevated venous pressure causes the upper-lobe vessels to dilate and the lower-lobe vessels to constrict — the pattern inverts. This is the <em>earliest</em> radiographic sign of LV dysfunction.</p>
+
+  <div class="sign-fig compare">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.5">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- NORMAL: lower-lobe vessels LARGER than upper-lobe vessels -->
+        <!-- Upper-lobe vessels - thin -->
+        <g stroke="#7a7a7a" stroke-width="1" fill="none" opacity="0.85">
+          <path d="M 135 110 Q 122 125 110 145"/>
+          <path d="M 225 110 Q 238 125 250 145"/>
+        </g>
+        <!-- Lower-lobe vessels - THICK (normal gravity-dependent flow) -->
+        <g stroke="#9a9a9a" stroke-width="2.6" fill="none" opacity="0.95">
+          <path d="M 140 175 Q 110 200 85 235"/>
+          <path d="M 130 180 Q 105 210 80 245"/>
+          <path d="M 220 175 Q 250 200 275 235"/>
+          <path d="M 230 180 Q 255 210 280 245"/>
+        </g>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <text x="100" y="125" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">thin</text>
+        <text x="100" y="270" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">thick (normal)</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">NORMAL</text>
+      </svg>
+      <div class="label">Normal Distribution</div>
+      <div class="sublabel">Lower vessels &gt; upper (gravity)</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.5">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <!-- Enlarged heart -->
+        <path d="M 180 130 Q 130 145 122 205 Q 130 248 180 252 Q 230 248 238 205 Q 230 145 180 130 Z" fill="#1a1a1a" opacity="0.92"/>
+        <!-- CEPHALIZATION: upper-lobe vessels DILATED, lower-lobe vessels constricted -->
+        <!-- Upper-lobe vessels - THICK (inverted pattern) -->
+        <g stroke="#9a9a9a" stroke-width="2.6" fill="none" opacity="0.95">
+          <path d="M 135 110 Q 120 130 105 150"/>
+          <path d="M 145 105 Q 130 125 115 145"/>
+          <path d="M 225 110 Q 240 130 255 150"/>
+          <path d="M 215 105 Q 230 125 245 145"/>
+        </g>
+        <!-- Lower-lobe vessels - thin -->
+        <g stroke="#7a7a7a" stroke-width="1" fill="none" opacity="0.85">
+          <path d="M 130 190 Q 105 215 85 245"/>
+          <path d="M 230 190 Q 255 215 275 245"/>
+        </g>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <text x="100" y="100" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">DILATED</text>
+        <text x="100" y="270" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">constricted</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">CEPHALIZATION</text>
+      </svg>
+      <div class="label">Inverted (LV Failure)</div>
+      <div class="sublabel">Upper vessels dilate · lower vessels shrink</div>
+    </div>
+    <div class="sign-fig-caption" style="grid-column: 1 / -1">The earliest radiographic sign of LV dysfunction — present before Kerley B's or alveolar edema.</div>
+  </div>
+
+  <h3>Deep Sulcus Sign</h3>
+  <p>On a supine film, free pleural air rises to the most anterior point — which is the costophrenic sulcus. You see an abnormally <em>deep</em>, <em>lucent</em> costophrenic angle on the affected side. This is the classic missed pneumothorax in the ICU patient who can't sit upright. If you suspect PTX on a supine film and don't see a visceral pleural line, look for this.</p>
+
+  <div class="sign-fig compare">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- Upright PTX: visceral pleural line at apex on RIGHT side -->
+        <!-- Apex pleural line -->
+        <path d="M 60 80 Q 100 88 130 100" stroke="#e8e8e8" stroke-width="1.6" fill="none"/>
+        <!-- Lucent zone above pleural line (no markings) -->
+        <path d="M 40 60 Q 100 70 130 85 L 130 100 Q 100 88 60 80 Z" fill="#050505" opacity="0.7"/>
+        <!-- Some lung markings BELOW the pleural line on the right -->
+        <g stroke="#5a5a5a" stroke-width="0.8" fill="none" opacity="0.55">
+          <path d="M 95 130 Q 75 165 65 195"/>
+          <path d="M 110 140 Q 90 175 80 210"/>
+        </g>
+        <!-- Normal markings on left -->
+        <g stroke="#5a5a5a" stroke-width="0.8" fill="none" opacity="0.55">
+          <path d="M 240 90 Q 260 130 275 175"/>
+          <path d="M 255 95 Q 275 140 290 190"/>
+        </g>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <!-- Annotation arrow -->
+        <line x1="60" y1="40" x2="90" y2="86" stroke="#c9a84c" stroke-width="1.2"/>
+        <polygon points="90,86 84,80 84,88" fill="#c9a84c"/>
+        <text x="55" y="34" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">PLEURAL LINE</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">UPRIGHT PA</text>
+      </svg>
+      <div class="label">Upright PTX</div>
+      <div class="sublabel">Apical pleural line · classic finding</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- Normal-looking apex on right (no visible pleural line - air moved anteriorly) -->
+        <!-- DEEP SULCUS: abnormally deep, lucent right costophrenic angle -->
+        <path d="M 38 245 Q 50 270 80 282 L 80 295 L 38 295 Z" fill="#050505"/>
+        <path d="M 40 250 Q 55 265 78 278" stroke="#1a1a1a" stroke-width="0.8" fill="none"/>
+        <!-- Abnormally SHARP right cardiac border (air outlines it) -->
+        <path d="M 222 138 Q 224 200 222 244" stroke="#c9a84c" stroke-width="1.4" fill="none" opacity="0.9"/>
+        <!-- Abnormally sharp right hemidiaphragm -->
+        <path d="M 50 240 Q 110 230 165 240" stroke="#c9a84c" stroke-width="1.4" fill="none" opacity="0.8"/>
+        <!-- Lung markings on left (normal) -->
+        <g stroke="#5a5a5a" stroke-width="0.8" fill="none" opacity="0.55">
+          <path d="M 240 90 Q 260 130 275 175"/>
+          <path d="M 255 95 Q 275 140 290 190"/>
+        </g>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <!-- Annotation arrow pointing to deep sulcus -->
+        <line x1="65" y1="305" x2="60" y2="275" stroke="#c75050" stroke-width="1.4"/>
+        <polygon points="60,275 64,283 56,283" fill="#c75050"/>
+        <text x="62" y="318" fill="#c75050" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle">DEEP SULCUS</text>
+        <line x1="270" y1="195" x2="232" y2="195" stroke="#c9a84c" stroke-width="1"/>
+        <polygon points="232,195 240,191 240,199" fill="#c9a84c"/>
+        <text x="275" y="198" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="start">too-sharp</text>
+        <text x="275" y="208" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="start">border</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">SUPINE AP</text>
+      </svg>
+      <div class="label">Supine PTX</div>
+      <div class="sublabel">Air rises anteriorly → deep sulcus</div>
+    </div>
+    <div class="sign-fig-caption" style="grid-column: 1 / -1">On supine films, look for the deep sulcus, sharp diaphragm, and sharp cardiac border — the apex looks normal.</div>
+  </div>
+
+  <h3>Westermark & Hampton's Hump</h3>
+  <p>The CXR is insensitive for PE, but two classic findings exist. <strong>Westermark sign</strong>: focal oligemia (a lucent area of decreased vascularity) distal to an occluded pulmonary artery. <strong>Hampton's hump</strong>: a pleural-based, wedge-shaped opacity from pulmonary infarct. Both are uncommon, both are highly specific, and neither rules in or out PE on its own — get the CT-PA.</p>
+
+  <div class="sign-fig compare">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- LEFT lung: normal vascular markings -->
+        <g stroke="#7a7a7a" stroke-width="1.4" fill="none" opacity="0.85">
+          <path d="M 240 110 Q 260 140 275 180"/>
+          <path d="M 250 120 Q 270 150 290 195"/>
+          <path d="M 235 140 Q 250 170 265 210"/>
+          <path d="M 260 140 Q 280 170 295 215"/>
+        </g>
+        <!-- RIGHT upper zone: WESTERMARK - oligemic region (lucent, no vessels) -->
+        <ellipse cx="95" cy="125" rx="50" ry="40" fill="#050505" opacity="0.85"/>
+        <ellipse cx="95" cy="125" rx="50" ry="40" fill="none" stroke="#c9a84c" stroke-width="0.8" stroke-dasharray="3,3"/>
+        <!-- Some thin vessels around the oligemic zone for contrast -->
+        <g stroke="#7a7a7a" stroke-width="1.4" fill="none" opacity="0.85">
+          <path d="M 80 175 Q 70 200 60 230"/>
+          <path d="M 135 105 Q 145 95 155 90"/>
+        </g>
+        <!-- Hint of dilated/cut-off pulmonary artery at hilum -->
+        <ellipse cx="140" cy="170" rx="14" ry="10" fill="#9a9a9a" opacity="0.75"/>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <!-- Annotations -->
+        <text x="95" y="125" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">OLIGEMIA</text>
+        <line x1="175" y1="170" x2="155" y2="170" stroke="#c9a84c" stroke-width="1"/>
+        <polygon points="155,170 162,166 162,174" fill="#c9a84c"/>
+        <text x="220" y="173" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="start">cut-off PA</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">WESTERMARK SIGN</text>
+      </svg>
+      <div class="label">Westermark Sign</div>
+      <div class="sublabel">Focal oligemia distal to PA occlusion</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- Hampton's hump: pleural-based wedge-shaped opacity on RIGHT lateral base -->
+        <!-- The convex (rounded) side faces the hilum, flat side against pleura -->
+        <path d="M 40 195 L 40 230 Q 60 225 95 200 Q 80 175 60 175 Q 45 178 40 195 Z" fill="#c8c8c8" opacity="0.75"/>
+        <path d="M 45 200 L 45 225 Q 60 222 88 202 Q 75 182 62 182 Q 50 185 45 200 Z" fill="#dcdcdc" opacity="0.55"/>
+        <!-- Normal markings on left -->
+        <g stroke="#7a7a7a" stroke-width="1.4" fill="none" opacity="0.8">
+          <path d="M 240 110 Q 260 140 275 180"/>
+          <path d="M 250 120 Q 270 150 290 195"/>
+          <path d="M 235 140 Q 250 170 265 210"/>
+        </g>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <!-- Annotation -->
+        <line x1="155" y1="155" x2="80" y2="195" stroke="#c9a84c" stroke-width="1.2"/>
+        <polygon points="80,195 88,191 87,200" fill="#c9a84c"/>
+        <text x="170" y="148" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="start">PLEURAL-BASED</text>
+        <text x="170" y="160" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="start">WEDGE (INFARCT)</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">HAMPTON'S HUMP</text>
+      </svg>
+      <div class="label">Hampton's Hump</div>
+      <div class="sublabel">Pleural-based wedge from pulmonary infarct</div>
+    </div>
+    <div class="sign-fig-caption" style="grid-column: 1 / -1">Highly specific but uncommon — absence does NOT rule out PE. CTA remains the standard.</div>
+  </div>
+
+  <h3>Cervicothoracic & Hilum Overlay Signs</h3>
+  <p>Useful for localizing mediastinal masses. The <em>hilum overlay sign</em>: if you can see the hilar vessels through an opacity, the lesion is anterior or posterior to (not part of) the hilum. The <em>cervicothoracic sign</em>: a mediastinal mass with sharp borders above the clavicles is posterior (posterior mediastinum extends higher); a fading-out mass at the clavicles is anterior.</p>
+
+  <div class="sign-fig compare">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- Hilar mass: OPACITY OBLITERATES the hilar vessels (cannot see through) -->
+        <ellipse cx="135" cy="170" rx="38" ry="32" fill="#8a8a8a" stroke="#c9a84c" stroke-width="1.2"/>
+        <!-- No vessels visible through -->
+        <!-- Normal hilum on left for comparison -->
+        <g stroke="#7a7a7a" stroke-width="2" fill="none" opacity="0.85">
+          <path d="M 225 165 Q 245 175 260 195"/>
+          <path d="M 230 175 Q 250 185 265 205"/>
+        </g>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <text x="135" y="174" fill="#0a0a0a" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle" font-weight="bold">SOLID</text>
+        <line x1="80" y1="125" x2="115" y2="155" stroke="#c9a84c" stroke-width="1"/>
+        <polygon points="115,155 110,148 107,156" fill="#c9a84c"/>
+        <text x="75" y="118" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">HILAR MASS</text>
+        <text x="75" y="128" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">(vessels obscured)</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">TRUE HILAR MASS</text>
+      </svg>
+      <div class="label">Mass OF the Hilum</div>
+      <div class="sublabel">Vessels obscured · originates from hilum</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85"/>
+        <!-- Anterior mediastinal mass overlying hilum (you can see hilar vessels THROUGH it) -->
+        <ellipse cx="135" cy="170" rx="38" ry="32" fill="#aaaaaa" opacity="0.45" stroke="#c9a84c" stroke-width="1.2"/>
+        <!-- Hilar vessels VISIBLE through the mass (the overlay sign) -->
+        <g stroke="#5a5a5a" stroke-width="1.8" fill="none" opacity="0.95">
+          <path d="M 110 155 Q 130 170 150 190"/>
+          <path d="M 115 175 Q 135 185 155 200"/>
+        </g>
+        <!-- Normal hilum on left -->
+        <g stroke="#7a7a7a" stroke-width="2" fill="none" opacity="0.85">
+          <path d="M 225 165 Q 245 175 260 195"/>
+          <path d="M 230 175 Q 250 185 265 205"/>
+        </g>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <line x1="80" y1="125" x2="115" y2="155" stroke="#c9a84c" stroke-width="1"/>
+        <polygon points="115,155 110,148 107,156" fill="#c9a84c"/>
+        <text x="75" y="118" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">VESSELS</text>
+        <text x="75" y="128" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">VISIBLE THROUGH</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">OVERLAY SIGN (+)</text>
+      </svg>
+      <div class="label">Mass OVERLAYING Hilum</div>
+      <div class="sublabel">Anterior or posterior · not from hilum</div>
+    </div>
+    <div class="sign-fig-caption" style="grid-column: 1 / -1">Can you see the hilar vessels through the opacity? Yes = anterior/posterior compartment. No = hilum itself.</div>
+  </div>
+
+  <h3>Continuous Diaphragm Sign</h3>
+  <p>You can see the entire diaphragm continuously across the midline, including the central portion that's normally silhouetted by the heart. Means <strong>pneumomediastinum</strong> — air outlines the inferior cardiac border. Causes: esophageal rupture (Boerhaave), barotrauma, asthma, vigorous Valsalva.</p>
+
+  <div class="sign-fig compare">
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <!-- Heart sitting on top of diaphragm - middle portion HIDDEN by heart shadow -->
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.95" stroke="#c9a84c" stroke-width="1"/>
+        <!-- Only LATERAL diaphragm visible (gold outline) -->
+        <path d="M 50 245 Q 110 235 145 245" stroke="#c9a84c" stroke-width="1.4" fill="none"/>
+        <path d="M 215 250 Q 260 248 320 255" stroke="#c9a84c" stroke-width="1.4" fill="none"/>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <!-- Annotation: central diaphragm hidden by heart -->
+        <text x="180" y="290" fill="#999" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">central diaphragm HIDDEN</text>
+        <text x="180" y="280" fill="#999" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">behind cardiac shadow</text>
+        <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">NORMAL</text>
+      </svg>
+      <div class="label">Normal</div>
+      <div class="sublabel">Central diaphragm silhouetted by heart</div>
+    </div>
+
+    <div class="sign-fig-panel">
+      <svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg">
+        <rect width="360" height="320" fill="#0a0a0a"/>
+        <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.45">
+          <path d="M 40 70 Q 180 50 320 70"/><path d="M 40 100 Q 180 80 320 100"/>
+          <path d="M 40 130 Q 180 115 320 130"/><path d="M 40 160 Q 180 148 320 160"/>
+          <path d="M 40 190 Q 180 180 320 190"/><path d="M 40 220 Q 180 212 320 220"/>
+        </g>
+        <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+        <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+        <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+        <!-- Heart silhouette -->
+        <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.95"/>
+        <!-- Air outlining the BOTTOM of the heart (pneumomediastinum) -->
+        <path d="M 138 238 Q 158 250 180 250 Q 202 250 222 238" stroke="#050505" stroke-width="6" fill="none"/>
+        <!-- Air around mediastinal structures - thin lucent line along heart border -->
+        <path d="M 138 200 Q 138 220 142 235" stroke="#050505" stroke-width="2" fill="none"/>
+        <path d="M 222 200 Q 222 220 218 235" stroke="#050505" stroke-width="2" fill="none"/>
+        <!-- CONTINUOUS diaphragm visible all the way across (gold line through midline) -->
+        <path d="M 50 245 Q 110 240 175 250 Q 245 250 320 255" stroke="#c9a84c" stroke-width="1.6" fill="none"/>
+        <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+        <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+        <!-- Annotation -->
+        <line x1="260" y1="220" x2="200" y2="248" stroke="#c9a84c" stroke-width="1.2"/>
+        <polygon points="200,248 208,245 207,253" fill="#c9a84c"/>
+        <text x="280" y="220" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">CONTINUOUS</text>
+        <text x="280" y="232" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">across midline</text>
+        <line x1="100" y1="278" x2="160" y2="252" stroke="#c75050" stroke-width="1.2"/>
+        <polygon points="160,252 152,254 154,261" fill="#c75050"/>
+        <text x="90" y="290" fill="#c75050" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">AIR outlining heart</text>
+        <text x="180" y="310" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">PNEUMOMEDIASTINUM</text>
+      </svg>
+      <div class="label">Pneumomediastinum</div>
+      <div class="sublabel">Air outlines heart · diaphragm visible across midline</div>
+    </div>
+    <div class="sign-fig-caption" style="grid-column: 1 / -1">Causes: Boerhaave · barotrauma (vent · asthma · cocaine) · Valsalva · post-procedural. Check the neck soft tissues for subQ emphysema.</div>
+  </div>
+</section>
+
+<!-- ============ DIFFERENTIALS ============ -->
+<section class="section" id="differentials">
+  <h2>The Differentials That Matter on Rounds</h2>
+  <p>These are the bedside calls where reading the film right changes the next order. Each pairing is one that's missed often — usually because the two diseases share an opacity pattern but differ in distribution, sharpness, or accompanying findings.</p>
+
+  <h3>Pneumonia vs Pulmonary Edema</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Pneumonia</th><th>Cardiogenic Edema</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Distribution</td><td>Focal, often lobar or segmental</td><td>Bilateral, symmetric, perihilar ("bat-wing")</td></tr>
+      <tr><td class="diff-key">Air bronchograms</td><td>Common within consolidation</td><td>Possible but less prominent</td></tr>
+      <tr><td class="diff-key">Heart size</td><td>Normal</td><td>Enlarged (chronically)</td></tr>
+      <tr><td class="diff-key">Kerley B lines</td><td>Absent</td><td>Present</td></tr>
+      <tr><td class="diff-key">Pleural effusions</td><td>Unilateral parapneumonic if any</td><td>Bilateral, R&gt;L</td></tr>
+      <tr><td class="diff-key">Vascular pedicle</td><td>Normal</td><td>Widened, with cephalization</td></tr>
+      <tr><td class="diff-key">Response to diuresis</td><td>None</td><td>Clears in 12–24 h</td></tr>
+    </tbody>
+  </table>
+  <div class="key-discrim">Bilateral symmetric perihilar opacity with cephalization and Kerley B's is edema until proven otherwise. A unilateral, lobar opacity with air bronchograms in a febrile patient is pneumonia until proven otherwise. The hard cases — bilateral atypical pneumonia, asymmetric edema in mitral regurgitation, edema superimposed on baseline lung disease — need echo, BNP, and serial films.</div>
+
+  <h3>Pneumonia vs Atelectasis</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Pneumonia (Consolidation)</th><th>Atelectasis (Collapse)</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Volume</td><td>Preserved or expanded</td><td>Lost — this is the cardinal feature</td></tr>
+      <tr><td class="diff-key">Shape</td><td>Conforms to lobe/segment; convex borders</td><td>Wedge or band; concave borders</td></tr>
+      <tr><td class="diff-key">Fissure position</td><td>Normal or bulging outward</td><td>Displaced toward the collapse</td></tr>
+      <tr><td class="diff-key">Tracheal shift</td><td>None</td><td>Toward the affected side</td></tr>
+      <tr><td class="diff-key">Mediastinum</td><td>Midline</td><td>Shifted toward the collapse</td></tr>
+      <tr><td class="diff-key">Diaphragm</td><td>Normal</td><td>Elevated on the affected side</td></tr>
+      <tr><td class="diff-key">Time course</td><td>Days</td><td>Often appears and resolves within hours</td></tr>
+    </tbody>
+  </table>
+  <div class="key-discrim">Volume tells the story. Consolidation fills the lobe; collapse <em>shrinks</em> it. If you see a fissure pulled toward an opacity, a raised hemidiaphragm, or a shifted trachea, you're looking at atelectasis — not pneumonia — and the patient needs incentive spirometry, suctioning, and possibly bronchoscopy if a mucus plug is suspected, not another round of antibiotics.</div>
+
+  <h3>Pneumonia vs Lung Cancer</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Pneumonia</th><th>Malignancy</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Margins</td><td>Ill-defined, "fluffy"</td><td>Spiculated, lobulated, or mass-like</td></tr>
+      <tr><td class="diff-key">Air bronchograms</td><td>Common</td><td>Less common (except in BAC/lepidic adenocarcinoma)</td></tr>
+      <tr><td class="diff-key">Associated findings</td><td>Effusion, fever</td><td>Volume loss from obstruction, hilar adenopathy, bony erosion</td></tr>
+      <tr><td class="diff-key">Course</td><td>Improves with abx in 6–8 weeks</td><td>Persistent or progressive</td></tr>
+    </tbody>
+  </table>
+  <div class="key-discrim">Any "pneumonia" that hasn't cleared by 6–8 weeks of appropriate treatment in a smoker needs a CT. Non-resolving pneumonia is the most common presentation of postobstructive consolidation from a central tumor.</div>
+
+  <h3>Pleural Effusion vs Consolidation vs Atelectasis (the LLL whiteout)</h3>
+  <p>The retrocardiac left lower lobe is where these three are most often confused. Each looks like a vague increased density behind the heart.</p>
+  <table>
+    <thead><tr><th>Feature</th><th>LLL Pneumonia</th><th>LLL Atelectasis</th><th>L Pleural Effusion</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Hemidiaphragm</td><td>Silhouetted (lost)</td><td>Elevated, silhouetted</td><td>Obscured by meniscus</td></tr>
+      <tr><td class="diff-key">Costophrenic angle</td><td>Sharp</td><td>Sharp</td><td>Blunted with meniscus</td></tr>
+      <tr><td class="diff-key">Heart border</td><td>Preserved (LLL doesn't touch it)</td><td>Preserved</td><td>Preserved unless massive</td></tr>
+      <tr><td class="diff-key">Air bronchograms</td><td>Present</td><td>Absent (collapsed bronchi)</td><td>Absent</td></tr>
+      <tr><td class="diff-key">Mediastinum</td><td>Midline</td><td>Shifted toward opacity</td><td>Shifted away (if large)</td></tr>
+      <tr><td class="diff-key">Lateral view</td><td>Wedge of opacity posteriorly</td><td>Triangular retrocardiac density</td><td>Posterior costophrenic blunting</td></tr>
+    </tbody>
+  </table>
+  <div class="key-discrim">Get the lateral. Of all the views, the lateral is most underused — and it makes the retrocardiac left lower lobe interpretable in seconds. A decubitus film resolves a possible loculated effusion vs consolidation question even faster.</div>
+
+  <h3>Pneumothorax vs Bulla vs Skin Fold</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Pneumothorax</th><th>Giant Bulla</th><th>Skin Fold</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Visceral pleural line</td><td>Thin, sharp, white line with no markings beyond</td><td>Concave (curves <em>toward</em> the hilum)</td><td>Edge often extends beyond chest wall; lung markings visible past it</td></tr>
+      <tr><td class="diff-key">Lung markings beyond edge</td><td>Absent</td><td>Few or none</td><td>Present</td></tr>
+      <tr><td class="diff-key">Shape of edge</td><td>Convex toward chest wall</td><td>Concave toward chest wall</td><td>Straight or curved off the film</td></tr>
+      <tr><td class="diff-key">Clinical setting</td><td>Acute SOB, trauma, line placement</td><td>Chronic emphysema</td><td>Portable supine film, large patient</td></tr>
+    </tbody>
+  </table>
+  <div class="key-discrim">A chest tube into a bulla can be catastrophic. If a "pneumothorax" looks chronic, is concave, and the patient has known emphysema — don't stick it. CT first.</div>
+
+  <h3>Cardiac Silhouette: Cardiomegaly vs Pericardial Effusion vs Pectus</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Cardiomegaly</th><th>Pericardial Effusion</th><th>Pectus Excavatum</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Shape</td><td>Chamber-specific contour bulges</td><td>Globular, "water-bottle"</td><td>Heart shifted left, blurred right border</td></tr>
+      <tr><td class="diff-key">Time course</td><td>Chronic, slowly progressive</td><td>Acute or subacute change</td><td>Lifelong</td></tr>
+      <tr><td class="diff-key">Lateral view</td><td>Enlarged retrosternal/retrocardiac space loss</td><td>Symmetric globular enlargement</td><td>Sternum displaced posteriorly; "7" sign of ribs</td></tr>
+      <tr><td class="diff-key">Pulmonary vasculature</td><td>Often cephalization</td><td>Often clear lungs (the clue!)</td><td>Normal</td></tr>
+    </tbody>
+  </table>
+  <div class="key-discrim">A new "huge heart" with <em>clear lungs</em> on the CXR of a patient in shock is pericardial tamponade until echo proves otherwise. Cardiomegaly from LV failure should give you pulmonary venous congestion — clear lungs with a big heart is a red flag.</div>
+
+  <h3>ARDS vs Cardiogenic Edema</h3>
+  <table>
+    <thead><tr><th>Feature</th><th>Cardiogenic Edema</th><th>ARDS</th></tr></thead>
+    <tbody>
+      <tr><td class="diff-key">Distribution</td><td>Central, perihilar, gravity-dependent</td><td>Peripheral, patchy, gravity-independent</td></tr>
+      <tr><td class="diff-key">Heart size</td><td>Enlarged</td><td>Normal</td></tr>
+      <tr><td class="diff-key">Vascular pedicle</td><td>Widened (&gt;70 mm)</td><td>Normal</td></tr>
+      <tr><td class="diff-key">Pleural effusions</td><td>Common, bilateral</td><td>Uncommon</td></tr>
+      <tr><td class="diff-key">Air bronchograms</td><td>Less common</td><td>Common</td></tr>
+      <tr><td class="diff-key">Septal lines</td><td>Present</td><td>Absent</td></tr>
+      <tr><td class="diff-key">Time course</td><td>Hours; clears with diuresis</td><td>Days; doesn't clear with diuresis</td></tr>
+    </tbody>
+  </table>
+  <div class="key-discrim">Berlin criteria still require excluding cardiogenic cause. A normal-sized heart, normal vascular pedicle, peripheral patchy opacities, and PaO₂/FiO₂ ≤300 within a week of an insult — that's ARDS, and the management diverges sharply from CHF.</div>
+
+</section>
+
+<!-- ============ QBANK ============ -->
+<section class="section" id="qbank">
+  <div class="qbank-header">
+    <div>
+      <h2 style="margin:0">Chest X-Ray Question Bank</h2>
+      <p class="dim" style="margin:6px 0 0">UWorld-style hospital medicine vignettes with differential-focused explanations.</p>
+    </div>
+    <div class="qstats">
+      <span class="correct" id="stat-correct">0</span> /
+      <span class="incorrect" id="stat-incorrect">0</span>
+      <span style="color:var(--text-faint)"> of </span>
+      <span id="stat-total">0</span>
+    </div>
+  </div>
+
+  <div class="qcounter" id="qcounter">Question 1 of —</div>
+  <div id="question-container"></div>
+
+  <div class="navigator" id="navigator"></div>
+</section>
+
+<footer>
+  Educational reference. Not a substitute for clinical judgment, radiologist interpretation, or formal training.<br>
+  CXR Reader · Hospital Medicine Edition · Built for the inpatient setting
+</footer>
+</div>
+
+<script>
+/* ============ TAB SWITCHING ============ */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+/* ============ CXR SVG HELPER ============
+   Base chest film: ribs, spine, clavicles, trachea, heart silhouette, hemidiaphragms.
+   Each question overlays disease-specific findings on top of this base. */
+function cxrBase(overlays, label, calloutText, calloutX, calloutY) {
+  return `<svg viewBox="0 0 360 320" xmlns="http://www.w3.org/2000/svg" class="cxr-svg">
+    <rect width="360" height="320" fill="#0a0a0a"/>
+    <!-- Posterior ribs -->
+    <g stroke="#3a3a3a" stroke-width="1.1" fill="none" opacity="0.55">
+      <path d="M 40 70 Q 180 50 320 70"/>
+      <path d="M 40 100 Q 180 80 320 100"/>
+      <path d="M 40 130 Q 180 115 320 130"/>
+      <path d="M 40 160 Q 180 148 320 160"/>
+      <path d="M 40 190 Q 180 180 320 190"/>
+      <path d="M 40 220 Q 180 212 320 220"/>
+    </g>
+    <!-- Spine -->
+    <rect x="174" y="60" width="12" height="200" fill="#1a1a1a" stroke="#2e2e2e" stroke-width="0.6" opacity="0.6"/>
+    <!-- Clavicles -->
+    <path d="M 80 60 Q 140 50 175 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+    <path d="M 185 60 Q 220 50 280 60" stroke="#5a5a5a" stroke-width="2" fill="none"/>
+    <!-- Trachea -->
+    <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#3a3a3a" stroke-width="0.8"/>
+    <!-- Heart silhouette -->
+    <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#1a1a1a" opacity="0.85" stroke="#2e2e2e" stroke-width="0.5"/>
+    <!-- Hemidiaphragms -->
+    <path d="M 50 245 Q 110 235 165 245 L 165 250 Q 110 240 50 250 Z" fill="#2a2a2a"/>
+    <path d="M 200 255 Q 260 245 320 255 L 320 260 Q 260 250 200 260 Z" fill="#2a2a2a"/>
+    <!-- Disease overlays -->
+    ${overlays}
+    <!-- Label -->
+    <text x="180" y="305" fill="#666" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="middle" letter-spacing="2">${label}</text>
+    ${calloutText ? `<text x="${calloutX}" y="${calloutY}" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">${calloutText}</text>` : ''}
+  </svg>`;
+}
+
+/* ============ QUESTION BANK DATA ============ */
+const questions = [
+  {
+    topic: "Lobar Consolidation · Hospital Medicine",
+    vignette: "A 68-year-old man with COPD is admitted from the ED with 3 days of fever, productive cough, and right-sided pleuritic chest pain. Temperature 38.9°C, HR 108, BP 124/72, RR 24, SpO₂ 91% on room air. On exam, he has bronchial breath sounds and increased tactile fremitus over the right lower posterior chest. The right heart border is visible; the right hemidiaphragm is not.",
+    labs: [
+      ["WBC", "16.2 K/µL (84% PMNs)"],
+      ["Lactate", "2.1 mmol/L"],
+      ["BNP", "84 pg/mL"],
+      ["Procalcitonin", "1.8 ng/mL"]
+    ],
+    imgSvg: cxrBase(`
+      <!-- RLL consolidation obscuring right hemidiaphragm; right heart border preserved -->
+      <ellipse cx="100" cy="232" rx="68" ry="40" fill="#d0d0d0" opacity="0.72"/>
+      <ellipse cx="105" cy="226" rx="52" ry="28" fill="#e8e8e8" opacity="0.55"/>
+      <!-- Air bronchograms within consolidation -->
+      <path d="M 105 212 L 108 232 L 102 248" stroke="#0a0a0a" stroke-width="2" fill="none"/>
+      <path d="M 108 232 L 122 238" stroke="#0a0a0a" stroke-width="1.5" fill="none"/>
+      <path d="M 95 220 L 88 238" stroke="#0a0a0a" stroke-width="1.5" fill="none"/>
+    `, "PA UPRIGHT · CXR", "RLL CONSOLIDATION", 100, 280),
+    stem: "Which radiographic feature on this film most strongly localizes the consolidation to the right lower lobe?",
+    choices: [
+      "Loss of the right heart border silhouette",
+      "Loss of the right hemidiaphragm silhouette",
+      "Presence of air bronchograms within the opacity",
+      "Elevation of the right hemidiaphragm",
+      "Blunting of the right costophrenic angle"
+    ],
+    correct: 1,
+    pct: 64,
+    expCorrect: "The silhouette sign is anatomically specific. The <strong>right lower lobe sits against the right hemidiaphragm</strong>, so RLL disease obscures (silhouettes) the diaphragm while preserving the right heart border. This contrasts with right middle lobe pneumonia, which silhouettes the right heart border but leaves the diaphragm sharp.",
+    expIncorrect: [
+      "Loss of the right heart border localizes to the <em>right middle lobe</em>, not the right lower lobe — the RML sits anteriorly against the right heart. On this film the right heart border is preserved.",
+      "Air bronchograms tell you the process is <em>alveolar</em> (pneumonia, edema, hemorrhage) versus a central obstructing lesion — but they don't localize to a specific lobe.",
+      "Diaphragmatic elevation suggests volume <em>loss</em> (atelectasis, phrenic palsy, subpulmonic effusion). This patient has consolidation with preserved or expanded volume.",
+      "Costophrenic angle blunting suggests a pleural effusion, not parenchymal localization. Parapneumonic effusions are common but they don't tell you which lobe is involved."
+    ],
+    keyDiscrim: "Memorize the silhouette pairings: right heart border → RML · right hemidiaphragm → RLL · left heart border → lingula · left hemidiaphragm → LLL · aortic knob → apicoposterior LUL. This is the single highest-yield concept on the CXR."
+  },
+
+  {
+    topic: "CHF vs Pneumonia · Volume Status",
+    vignette: "A 79-year-old woman with HFrEF (EF 30%), HTN, and DM2 is admitted overnight with worsening dyspnea and orthopnea over 4 days. She denies fever or chills. Temp 36.8°C, HR 96, BP 168/94, RR 26, SpO₂ 88% on 4L NC. Exam: bibasilar crackles, JVD to angle of mandible, 2+ lower extremity edema, S3 gallop. The chest film shows bilateral perihilar haziness with a 'butterfly' distribution, prominent upper-lobe vessels, Kerley B lines at the bases, and small bilateral pleural effusions.",
+    labs: [
+      ["WBC", "9.4 K/µL"],
+      ["BNP", "1,840 pg/mL"],
+      ["Troponin I", "0.04 ng/mL (×2)"],
+      ["Cr", "1.6 mg/dL (baseline 1.3)"],
+      ["Procalcitonin", "0.08 ng/mL"]
+    ],
+    imgSvg: cxrBase(`
+      <!-- Enlarged cardiac silhouette (cardiomegaly) - replace base heart with bigger one -->
+      <path d="M 180 130 Q 130 145 122 205 Q 130 248 180 252 Q 230 248 238 205 Q 230 145 180 130 Z" fill="#1a1a1a" opacity="0.92" stroke="#3a3a3a" stroke-width="0.6"/>
+      <!-- Bilateral perihilar bat-wing opacification -->
+      <ellipse cx="125" cy="170" rx="48" ry="38" fill="#c8c8c8" opacity="0.5"/>
+      <ellipse cx="235" cy="170" rx="48" ry="38" fill="#c8c8c8" opacity="0.5"/>
+      <ellipse cx="135" cy="175" rx="32" ry="24" fill="#dcdcdc" opacity="0.45"/>
+      <ellipse cx="225" cy="175" rx="32" ry="24" fill="#dcdcdc" opacity="0.45"/>
+      <!-- Cephalization: prominent upper-lobe vessels -->
+      <g stroke="#8a8a8a" stroke-width="1.6" fill="none" opacity="0.75">
+        <path d="M 130 110 Q 115 130 105 155"/>
+        <path d="M 230 110 Q 245 130 255 155"/>
+        <path d="M 140 105 Q 130 125 122 150"/>
+        <path d="M 220 105 Q 230 125 238 150"/>
+      </g>
+      <!-- Kerley B lines (short horizontal lines at bases reaching pleura) -->
+      <g stroke="#b0b0b0" stroke-width="1" opacity="0.85">
+        <line x1="48" y1="232" x2="62" y2="232"/>
+        <line x1="48" y1="240" x2="60" y2="240"/>
+        <line x1="298" y1="232" x2="312" y2="232"/>
+        <line x1="300" y1="240" x2="312" y2="240"/>
+      </g>
+      <!-- Bilateral small pleural effusions blunting costophrenic angles -->
+      <path d="M 40 248 Q 60 244 80 250 L 80 258 L 40 258 Z" fill="#b8b8b8" opacity="0.6"/>
+      <path d="M 280 250 Q 300 244 320 252 L 320 258 L 280 258 Z" fill="#b8b8b8" opacity="0.6"/>
+    `, "PA UPRIGHT · CXR", "BAT-WING EDEMA", 180, 295),
+    stem: "Which combination of radiographic findings best supports cardiogenic pulmonary edema over multifocal pneumonia in this patient?",
+    choices: [
+      "Bilateral perihilar opacities and air bronchograms",
+      "Peripheral patchy consolidations with normal heart size",
+      "Bilateral perihilar haziness, cephalization, Kerley B lines, and bilateral effusions",
+      "A focal lobar consolidation with parapneumonic effusion",
+      "Diffuse miliary nodular pattern with mediastinal adenopathy"
+    ],
+    correct: 2,
+    pct: 71,
+    expCorrect: "The combination of <strong>bilateral perihilar (\"bat-wing\") opacification + upper-lobe vascular redistribution (cephalization) + Kerley B lines + bilateral pleural effusions</strong> is the classic radiographic tetrad of cardiogenic pulmonary edema. Add the elevated BNP (&gt;500 pg/mL), the S3, and the JVD and the diagnosis is solid before any further imaging.",
+    expIncorrect: [
+      "Bilateral perihilar opacities <em>can</em> appear in atypical pneumonia, but air bronchograms favor an alveolar-filling process generally — they don't distinguish edema from pneumonia.",
+      "Peripheral patchy opacities with a <em>normal-sized</em> heart and no septal lines is the classic pattern of <em>ARDS</em>, not cardiogenic edema. ARDS spares the central perihilar zones that edema floods.",
+      "A focal lobar opacity with effusion is bacterial pneumonia with a parapneumonic effusion — unilateral and segmental, not the bilateral symmetric pattern described.",
+      "Miliary nodules and mediastinal adenopathy suggest disseminated TB, fungal disease, or miliary metastases — none of which fit this clinical picture."
+    ],
+    keyDiscrim: "The fastest CHF-vs-pneumonia separator on the film: <em>distribution and symmetry</em>. Bilateral, symmetric, perihilar, with cephalization = edema. Focal, segmental, unilateral, with air bronchograms in a febrile patient = pneumonia. Bilateral atypical pneumonia exists, but in a patient with HFrEF and a BNP &gt;1500, diurese first and reassess."
+  },
+
+  {
+    topic: "Pneumothorax · ICU Recognition",
+    vignette: "A 54-year-old man with severe ARDS from COVID pneumonia is intubated on volume-control ventilation (TV 450 mL, PEEP 14, FiO₂ 0.7). Over 20 minutes his SpO₂ falls from 94% to 81%, peak airway pressures climb from 32 to 48 cmH₂O, BP drops from 118/72 to 82/48, and he becomes tachycardic to 134. Breath sounds are markedly diminished on the right. He is supine. A portable AP CXR is obtained urgently.",
+    imgSvg: cxrBase(`
+      <!-- ETT in place -->
+      <line x1="180" y1="30" x2="180" y2="105" stroke="#e8e8e8" stroke-width="2.5" opacity="0.9"/>
+      <circle cx="180" cy="105" r="3" fill="#c9a84c"/>
+      <!-- Right hemithorax abnormally lucent (no lung markings on right) - subtle darker tone -->
+      <rect x="40" y="65" width="135" height="180" fill="#050505" opacity="0.4"/>
+      <!-- Deep sulcus sign on the right: abnormally deep, lucent costophrenic angle -->
+      <path d="M 38 245 Q 50 270 80 282 L 80 295 L 38 295 Z" fill="#050505"/>
+      <path d="M 40 250 Q 55 265 78 278" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+      <!-- Unusually sharp right cardiac border (air outlines it) -->
+      <path d="M 222 138 Q 224 200 222 244" stroke="#c9a84c" stroke-width="1.4" fill="none" opacity="0.85"/>
+      <!-- Unusually sharp right hemidiaphragm -->
+      <path d="M 50 240 Q 110 230 165 240" stroke="#c9a84c" stroke-width="1.4" fill="none" opacity="0.7"/>
+      <!-- Subtle lung markings on left (normal) -->
+      <g stroke="#5a5a5a" stroke-width="0.7" fill="none" opacity="0.6">
+        <path d="M 240 150 Q 260 175 275 200"/>
+        <path d="M 245 165 Q 268 188 282 215"/>
+        <path d="M 250 180 Q 270 200 285 225"/>
+      </g>
+      <!-- Annotation arrows -->
+      <text x="60" y="275" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">DEEP SULCUS</text>
+    `, "PORTABLE AP · SUPINE", "TENSION PTX", 180, 295),
+    stem: "Which radiographic sign would you most expect to identify the cause of his decompensation on this supine portable film?",
+    choices: [
+      "Visceral pleural line at the right apex with absent peripheral lung markings",
+      "Deep, lucent right costophrenic angle (deep sulcus sign) and a sharp right cardiac border",
+      "Right-sided basilar opacity with loss of the hemidiaphragm",
+      "Bilateral perihilar 'bat-wing' opacification",
+      "Widened mediastinum with loss of the aortic knob contour"
+    ],
+    correct: 1,
+    pct: 52,
+    expCorrect: "On a <strong>supine film</strong>, free pleural air doesn't rise to the apex — it rises to the most anterior point of the pleural space, which is the <em>anterior costophrenic sulcus</em>. This produces the <strong>deep sulcus sign</strong>: an abnormally deep, lucent costophrenic angle on the affected side, often with an unusually sharp ipsilateral cardiac and diaphragmatic border (because there's air, not lung, against those structures). This is the most commonly missed pneumothorax in the ICU — it does not look like the textbook upright pneumothorax.",
+    expIncorrect: [
+      "An apical visceral pleural line is the classic finding on an <em>upright</em> film. Supine patients with PTX often have no apical line because the air has migrated anteriorly — missing this is the most common reason ICU pneumothoraces are missed on portable films.",
+      "Basilar opacity with diaphragm silhouetting describes consolidation or atelectasis, not pneumothorax. He's hypotensive with rising peak pressures and absent breath sounds on the right — this is barotrauma in an ARDS patient on high PEEP.",
+      "Bat-wing edema is the wrong physiology for the time course (20-minute decompensation with absent breath sounds and rising peak pressures) and wouldn't cause unilateral findings.",
+      "Mediastinal widening with lost aortic knob suggests aortic injury or dissection. Possible in trauma but doesn't fit ARDS-on-vent with rising peak pressures and absent breath sounds — that's mechanical: tension PTX."
+    ],
+    keyDiscrim: "On any supine ICU portable, if you suspect pneumothorax and don't see a pleural line, look for: (1) deep sulcus sign, (2) an unusually sharp hemidiaphragm or cardiac border, (3) a lucent upper quadrant of the hemithorax, (4) the 'double diaphragm' sign. If clinical suspicion is high and the film is equivocal, don't wait — bedside ultrasound (absent lung sliding) or empiric needle decompression for tension physiology is the answer, not another film."
+  },
+
+  {
+    topic: "Atelectasis vs Pneumonia · Volume Loss",
+    vignette: "A 73-year-old woman is postop day 1 from open cholecystectomy. She develops low-grade fever (38.1°C), tachycardia, and SpO₂ 91% on 2L NC. She is in significant abdominal pain and not using her incentive spirometer. Auscultation: diminished breath sounds at the left base. CXR shows a wedge-shaped opacity in the left lower lobe with the trachea slightly shifted to the left, the left hemidiaphragm elevated, and the left major fissure displaced inferomedially. The right lung is clear.",
+    imgSvg: cxrBase(`
+      <!-- Trachea shifted slightly LEFT (toward atelectasis) - mask the midline trachea with leftward one -->
+      <rect x="174" y="40" width="8" height="55" fill="#0a0a0a" opacity="0.01"/>
+      <rect x="168" y="40" width="8" height="55" fill="#0a0a0a" stroke="#c9a84c" stroke-width="1.2" opacity="0.95"/>
+      <!-- LEFT hemidiaphragm ELEVATED (volume loss) - cover base diaphragm, add elevated one -->
+      <rect x="200" y="252" width="125" height="12" fill="#0a0a0a"/>
+      <path d="M 200 232 Q 260 218 320 232 L 320 240 Q 260 226 200 240 Z" fill="#3a3a3a" stroke="#c9a84c" stroke-width="0.8"/>
+      <!-- LLL wedge-shaped opacity (retrocardiac, triangular) -->
+      <path d="M 195 165 L 268 232 L 195 232 Z" fill="#b8b8b8" opacity="0.65"/>
+      <path d="M 200 180 L 255 228 L 200 228 Z" fill="#d0d0d0" opacity="0.55"/>
+      <!-- Displaced major fissure (line displaced inferomedially) -->
+      <line x1="195" y1="165" x2="268" y2="232" stroke="#c9a84c" stroke-width="1.2" opacity="0.9"/>
+      <!-- Mediastinum slightly shifted left (heart silhouette shift) -->
+      <path d="M 175 130 Q 138 142 132 200 Q 140 240 175 245 Q 208 240 215 200 Q 208 142 175 130 Z" fill="#1a1a1a" opacity="0.4" stroke="none"/>
+      <text x="232" y="200" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">VOLUME LOSS</text>
+    `, "PA UPRIGHT · CXR", "LLL ATELECTASIS", 180, 295),
+    stem: "What is the most likely radiographic diagnosis, and what is the most appropriate next step?",
+    choices: [
+      "Left lower lobe pneumonia; start empiric ceftriaxone and azithromycin",
+      "Left lower lobe atelectasis; aggressive incentive spirometry, ambulation, and pain control",
+      "Left pleural effusion; obtain decubitus film and consider thoracentesis",
+      "Pulmonary embolism with infarct; obtain CT pulmonary angiography",
+      "Pulmonary edema; administer IV furosemide"
+    ],
+    correct: 1,
+    pct: 68,
+    expCorrect: "The cardinal features are <strong>volume loss</strong>: trachea shifted <em>toward</em> the opacity, fissure displaced toward the opacity, and elevated hemidiaphragm on the affected side. These are signs of <em>atelectasis</em>, not consolidation. Pneumonia preserves or expands lobar volume. Postop atelectasis is overwhelmingly common after upper-abdominal surgery (splinting from pain, shallow breathing, supine position) and responds to incentive spirometry, pain control, and ambulation — not antibiotics. Many \"postop pneumonias\" diagnosed in the first 48 hours are actually atelectasis.",
+    expIncorrect: [
+      "Pneumonia would show consolidation that <em>fills</em> a lobar volume without pulling structures toward it. The trachea would not deviate toward the opacity, the fissure would not be displaced inward, and the diaphragm would not be elevated. The volume-loss signature is the giveaway.",
+      "Effusion would blunt the costophrenic angle with a meniscus and, if large, shift the mediastinum <em>away</em> from the opacity — not toward it.",
+      "PE with infarct (Hampton's hump) is a peripheral, pleural-based, wedge-shaped opacity but doesn't cause volume loss, tracheal shift, or fissure displacement. The clinical setting (postop, pain, hypoventilation) and the volume-loss signature fit atelectasis better.",
+      "Pulmonary edema would be bilateral, perihilar, with cephalization and Kerley B lines — not a unilateral lobar process with volume loss."
+    ],
+    keyDiscrim: "<em>Volume loss</em> is the single most useful sign separating atelectasis from consolidation. Things pull <em>toward</em> collapse (fissures, mediastinum, trachea, diaphragm); things push <em>away</em> from a space-occupying process. Treating postop atelectasis with antibiotics is a classic misstep — it doesn't fix the cause, exposes the patient to C. diff, and selects for resistance."
+  },
+
+  {
+    topic: "Pleural Effusion · Quantification & Workup",
+    vignette: "A 62-year-old man with NYHA III heart failure and a known small left pleural effusion is admitted with fatigue and worsening dyspnea. PA upright CXR now shows blunting of the left costophrenic angle, a meniscus extending up the lateral chest wall to the mid-lung zone, and apparent elevation of the left hemidiaphragm. The mediastinum is midline. There is no infiltrate. The right lung and pleural space are clear.",
+    imgSvg: cxrBase(`
+      <!-- Hide base left hemidiaphragm; replace with subpulmonic appearance (flattened, peak lateral) -->
+      <rect x="200" y="245" width="125" height="20" fill="#0a0a0a"/>
+      <!-- Pseudo-elevated left hemidiaphragm with lateral peak (subpulmonic) -->
+      <path d="M 200 240 Q 240 230 280 222 Q 300 224 320 230 L 320 240 Q 300 234 280 232 Q 240 240 200 248 Z" fill="#5a5a5a" opacity="0.85"/>
+      <!-- Meniscus extending up lateral chest wall - curved opacity -->
+      <path d="M 320 232 Q 308 200 296 175 Q 290 160 285 150 L 295 150 Q 305 165 315 195 Q 325 220 325 240 Z" fill="#c0c0c0" opacity="0.7"/>
+      <!-- The classic meniscus curve -->
+      <path d="M 285 150 Q 290 175 305 210 Q 318 230 325 240" stroke="#e0e0e0" stroke-width="1.4" fill="none" opacity="0.85"/>
+      <!-- Blunted left costophrenic angle (filled with fluid) -->
+      <path d="M 280 235 Q 310 230 325 240 L 325 258 L 280 258 Z" fill="#b8b8b8" opacity="0.75"/>
+      <!-- Annotation -->
+      <text x="305" y="170" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">MENISCUS</text>
+      <text x="295" y="252" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">EFFUSION</text>
+    `, "PA UPRIGHT · CXR", "L SUBPULMONIC EFFUSION", 180, 295),
+    stem: "What is the most likely cause of the apparent left hemidiaphragm elevation, and what is the best next imaging step to characterize the effusion?",
+    choices: [
+      "True diaphragmatic elevation from phrenic nerve injury; obtain sniff test fluoroscopy",
+      "Subpulmonic pleural effusion mimicking diaphragmatic elevation; obtain left lateral decubitus film",
+      "Massive atelectasis of the left lung; obtain CT chest",
+      "Eventration of the diaphragm; obtain ultrasound",
+      "Diaphragmatic rupture; obtain CT chest with contrast"
+    ],
+    correct: 1,
+    pct: 47,
+    expCorrect: "A <strong>subpulmonic effusion</strong> is fluid that accumulates between the lung base and the diaphragm before it spills into the costophrenic angle. It mimics an elevated hemidiaphragm — the apparent \"dome\" is actually the top of the fluid, often flattened with the peak displaced laterally. The <em>left lateral decubitus film</em> is the classic next step: it lets gravity layer the free fluid along the dependent lateral chest wall, confirming pleural fluid and giving a rough estimate of size (and free-vs-loculated character). Decubitus films can detect as little as 5 mL of free pleural fluid versus the ~200 mL needed on an upright PA.",
+    expIncorrect: [
+      "Phrenic palsy is a real entity (especially post-CABG, with mediastinal tumor, or after subclavian central line placement) but doesn't typically come with a meniscus extending up the lateral chest wall — that confirms a pleural effusion.",
+      "Massive atelectasis would shift the mediastinum <em>toward</em> the collapsed side and produce more diffuse opacity, not just basal blunting with a meniscus.",
+      "Diaphragmatic eventration is a congenital thinning that produces a smooth, asymptomatic elevation — no meniscus, no acute symptom change.",
+      "Diaphragmatic rupture is a trauma diagnosis (presenting with abdominal contents in the thorax), not a finding in a HFrEF patient with progressive dyspnea."
+    ],
+    keyDiscrim: "Bedside ultrasound has largely replaced decubitus films in many institutions for the same question — and it's faster, radiation-free, and gives you real-time guidance for thoracentesis. Either way, the diagnostic principle is the same: confirm the fluid is free-flowing before you stick the needle, and characterize loculation before you call it a simple drain."
+  },
+
+  {
+    topic: "Cardiomegaly vs Pericardial Effusion",
+    vignette: "A 48-year-old woman with recently diagnosed metastatic breast cancer presents with progressive dyspnea, fatigue, and lightheadedness over 1 week. Temp 36.9°C, HR 124, BP 86/62, RR 22, SpO₂ 95% on room air. JVD is elevated; pulsus paradoxus measured at 18 mmHg. Heart sounds are distant. The CXR shows a markedly enlarged, globular cardiac silhouette ('water-bottle' configuration) with sharp borders and <em>clear lung fields</em>. There is no cephalization, no Kerley B lines, no pleural effusion.",
+    imgSvg: cxrBase(`
+      <!-- Massively enlarged globular ("water bottle") cardiac silhouette - cover base heart -->
+      <path d="M 180 130 Q 145 140 138 200 Q 145 240 180 245 Q 215 240 222 200 Q 215 140 180 130 Z" fill="#0a0a0a"/>
+      <!-- Globular water-bottle shape: narrow superior, broad inferior, sharp borders -->
+      <path d="M 175 125 Q 158 128 150 140 Q 115 158 105 215 Q 110 252 180 258 Q 250 252 255 215 Q 245 158 210 140 Q 202 128 185 125 Z" fill="#1a1a1a" opacity="0.95" stroke="#c9a84c" stroke-width="1.1"/>
+      <!-- Lungs explicitly clear: no markings overlay -->
+      <text x="70" y="180" fill="#666" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">CLEAR</text>
+      <text x="290" y="180" fill="#666" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">CLEAR</text>
+      <text x="180" y="200" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle" font-weight="bold">WATER</text>
+      <text x="180" y="212" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle" font-weight="bold">BOTTLE</text>
+    `, "PA UPRIGHT · CXR", "PERICARDIAL EFFUSION", 180, 295),
+    stem: "Which feature on this film most strongly favors a pericardial effusion over chronic cardiomegaly from cardiomyopathy?",
+    choices: [
+      "Globular cardiac silhouette with clear lung fields and absent pulmonary venous congestion",
+      "Elevated hemidiaphragms bilaterally",
+      "Loss of the aortic knob contour",
+      "Bilateral perihilar opacities",
+      "Cephalization of pulmonary vessels"
+    ],
+    correct: 0,
+    pct: 73,
+    expCorrect: "The combination of a <strong>massively enlarged 'water-bottle' cardiac silhouette with clear lungs</strong> is the textbook radiographic clue to pericardial effusion. A heart that big from systolic dysfunction would virtually always be accompanied by pulmonary venous congestion — cephalization, Kerley B lines, or interstitial edema — because the cause of the cardiomegaly (poor LV function) also drives pulmonary congestion. Pericardial fluid enlarges the silhouette without engaging the pulmonary circulation, so the lungs stay clear. In a patient with cancer, hypotension, JVD, and pulsus paradoxus &gt;10 mmHg, this is tamponade until echo proves otherwise.",
+    expIncorrect: [
+      "Diaphragmatic elevation isn't a feature that distinguishes pericardial effusion from cardiomegaly — and bilateral elevation suggests poor inspiratory effort, obesity, or ascites.",
+      "Aortic knob contour loss suggests aortic pathology (dissection, aneurysm, apical mass) — not pericardial effusion.",
+      "Bilateral perihilar opacities suggest pulmonary edema or atypical pneumonia. Their <em>absence</em> with a massive cardiac silhouette is what favors pericardial effusion.",
+      "Cephalization is a sign of pulmonary venous hypertension from LV failure. Pericardial effusion typically presents with clear lungs — cephalization argues against it."
+    ],
+    keyDiscrim: "Big heart + congested lungs = LV failure. Big heart + clear lungs = pericardial effusion (or, less commonly, pulmonary hypertension with cor pulmonale). The CXR can't quantify the effusion or rule in tamponade physiology — that requires bedside echo. But the radiographic pattern should drive you straight to the ultrasound."
+  },
+
+  {
+    topic: "Cavitary Disease · Differential",
+    vignette: "A 56-year-old man with poorly controlled DM2 and 40 pack-year tobacco use is admitted with 3 weeks of fevers, drenching night sweats, productive cough with foul-smelling sputum, and a 12-pound weight loss. He is homeless and reports recent incarceration. Temp 38.4°C, HR 102, BP 130/78. Exam: cachectic, with crackles at the right apex. CXR demonstrates a thick-walled cavitary lesion in the right upper lobe with an air-fluid level, surrounding consolidation, and right hilar fullness.",
+    imgSvg: cxrBase(`
+      <!-- Right upper lobe surrounding consolidation -->
+      <ellipse cx="105" cy="110" rx="55" ry="42" fill="#c8c8c8" opacity="0.6"/>
+      <ellipse cx="105" cy="105" rx="45" ry="32" fill="#d8d8d8" opacity="0.5"/>
+      <!-- Thick-walled cavity within consolidation - black center with white rim -->
+      <ellipse cx="100" cy="105" rx="20" ry="18" fill="#0a0a0a"/>
+      <ellipse cx="100" cy="105" rx="22" ry="20" fill="none" stroke="#e8e8e8" stroke-width="3"/>
+      <!-- Air-fluid level inside cavity -->
+      <path d="M 80 108 L 120 108 L 120 122 Q 100 124 80 122 Z" fill="#b8b8b8" opacity="0.85"/>
+      <line x1="80" y1="108" x2="120" y2="108" stroke="#e8e8e8" stroke-width="1.2"/>
+      <!-- Right hilar fullness -->
+      <ellipse cx="138" cy="170" rx="20" ry="14" fill="#9a9a9a" opacity="0.7"/>
+      <text x="100" y="158" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">CAVITY + A-F LEVEL</text>
+    `, "PA UPRIGHT · CXR", "RUL CAVITARY LESION", 180, 295),
+    stem: "Which differential consideration is most critical to address with the next diagnostic step?",
+    choices: [
+      "Bacterial lung abscess; obtain blood cultures and start ampicillin-sulbactam",
+      "Pulmonary tuberculosis; place on airborne isolation and obtain induced sputum AFB smears ×3 and NAAT",
+      "Cavitating non-small cell lung cancer; obtain CT chest and arrange biopsy",
+      "Septic pulmonary emboli; obtain echocardiogram and CT chest",
+      "Fungal infection (histoplasmosis or coccidioidomycosis); obtain serologies and urine antigen"
+    ],
+    correct: 1,
+    pct: 81,
+    expCorrect: "Although all the entities listed can cause cavitary upper-lobe disease, <strong>active pulmonary tuberculosis must be addressed first</strong> because of the public health implications. The clinical profile is high-risk: incarcerated, homeless, DM2 (a TB risk factor), 3 weeks of constitutional B-symptoms with productive cough, upper-lobe cavitation. <em>The first action is airborne isolation</em> — failing to do so exposes hospital staff, other patients, and the community. AFB smears ×3 (one daily, ideally early-morning) plus NAAT (e.g., Xpert MTB/RIF) confirm or refute the diagnosis quickly. Lung cancer and abscess remain on the differential, but the management cost of missing TB is catastrophic.",
+    expIncorrect: [
+      "Bacterial lung abscess (often anaerobic, from aspiration) does cause cavitary disease with air-fluid levels and foul sputum — but the upper-lobe location and the high TB-risk profile make TB the priority diagnosis to exclude first. You can pursue both workups in parallel once isolation is established.",
+      "Cavitating NSCLC (squamous cell most commonly) is in the differential in this 40 pack-year smoker — but the time course of weeks with constitutional symptoms and the risk profile favor TB. CT and biopsy come after AFB workup is initiated.",
+      "Septic pulmonary emboli (usually from right-sided endocarditis or infected lines) classically produce <em>multiple</em> peripheral nodules, often with cavitation — not a single upper-lobe cavity with surrounding consolidation.",
+      "Endemic fungi (histoplasmosis, coccidioidomycosis, blastomycosis) can cavitate but are less likely given this presentation and the urgent public-health imperative to rule out TB first."
+    ],
+    keyDiscrim: "Cavitary lung disease has a memorable mnemonic — <strong>CAVITY</strong>: <em>C</em>ancer (squamous, mets), <em>A</em>utoimmune (GPA, RA nodules), <em>V</em>ascular (septic emboli, infarct), <em>I</em>nfection (TB, abscess, fungal, septic), <em>T</em>rauma (pneumatocele), <em>Y</em>oung (congenital — bronchogenic cyst, CCAM). The single most important first step in inpatient cavitary disease is to ask: <em>could this be TB?</em> If yes, isolate first, work up second."
+  },
+
+  {
+    topic: "Central Line Position",
+    vignette: "A 67-year-old man with septic shock from a urinary source is admitted to the ICU. A right internal jugular triple-lumen catheter is placed under ultrasound guidance for vasopressor support. The post-procedure portable AP supine CXR is reviewed for line position before initiating norepinephrine. The catheter is seen entering from the right side of the neck, traversing inferiorly, and the tip appears to lie at the level of the right tracheobronchial angle.",
+    imgSvg: cxrBase(`
+      <!-- R IJ central line: enters from right neck, curves down to cavoatrial junction -->
+      <path d="M 150 25 Q 155 45 162 70 Q 170 95 178 115 Q 184 130 186 148" stroke="#e8e8e8" stroke-width="2.4" fill="none" opacity="0.95"/>
+      <!-- Catheter tip marker -->
+      <circle cx="186" cy="148" r="3.5" fill="#c9a84c"/>
+      <!-- Reference line at carina/tracheobronchial angle -->
+      <line x1="155" y1="148" x2="220" y2="148" stroke="#c9a84c" stroke-width="0.5" stroke-dasharray="3,3" opacity="0.7"/>
+      <text x="240" y="151" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7">CARINA (T4-T5)</text>
+      <text x="186" y="138" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">TIP</text>
+      <text x="155" y="35" fill="#666" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="end">R IJ</text>
+    `, "PORTABLE AP · SUPINE", "R IJ CENTRAL LINE", 180, 295),
+    stem: "What is the ideal position of a central venous catheter tip, and what is the most appropriate next step?",
+    choices: [
+      "The tip should rest in the right atrium; the line is too high — advance several centimeters",
+      "The tip should rest at the cavoatrial junction or distal SVC; this position is acceptable for use",
+      "The tip should rest in the SVC just below the clavicle; the line is too deep — withdraw several centimeters",
+      "The tip should rest in the right ventricle for accurate hemodynamic monitoring; advance further",
+      "The tip should rest in the inferior vena cava; this line is unusable"
+    ],
+    correct: 1,
+    pct: 76,
+    expCorrect: "The <strong>ideal central venous catheter tip position is the cavoatrial junction or the distal SVC</strong> — radiographically, this corresponds to the <em>right tracheobronchial angle</em> on a frontal CXR, approximately at the level of the carina. The right tracheobronchial angle marks where the azygos vein arches over the right main bronchus, which is approximately where the SVC ends. Tips in the right atrium increase the risk of arrhythmia and atrial perforation; tips too proximal (in the brachiocephalic or upper SVC) increase the risk of thrombosis and inaccurate central pressures. The tip described is at the right tracheobronchial angle — exactly where it should be.",
+    expIncorrect: [
+      "A tip in the right atrium is too deep — it increases the risk of arrhythmia and atrial perforation, particularly with stiff catheters. The atrium begins below the cavoatrial junction.",
+      "The proximal SVC (just below the clavicle) is too shallow — venous return is less reliable, the tip is more likely to abut the SVC wall, and the risk of thrombosis is higher.",
+      "Right ventricular position is dangerous — this is a Swan-Ganz catheter position, not a CVC. Standard CVCs in the RV cause arrhythmias and can perforate.",
+      "IVC position is appropriate only for femoral lines, not internal jugular lines. An IJ catheter tip in the IVC would have to have looped through the right heart — which would be a malposition."
+    ],
+    keyDiscrim: "On every postline portable, check three things: <strong>(1) tip position</strong> (cavoatrial junction / distal SVC, at the right tracheobronchial angle / approximately the carina); <strong>(2) pneumothorax</strong> (especially after subclavian or IJ — look for an apical pleural line); <strong>(3) line course</strong> (no aberrant loops, no crossing to the contralateral side, no kinks). Skipping any of these once will be the time it mattered."
+  },
+
+  {
+    topic: "ETT Position · Airway Management",
+    vignette: "A 71-year-old woman with hospital-acquired pneumonia and septic shock is intubated emergently for hypoxemic respiratory failure. After intubation, the team auscultates breath sounds bilaterally and notes equal chest rise. SpO₂ initially improves from 76% to 89%, then begins to fall again. Peak airway pressures are rising. The bedside portable CXR shows the endotracheal tube with its tip projecting at the level of T6 vertebra, and the left lung is opacified diffusely with apparent volume loss; the right lung remains aerated.",
+    imgSvg: cxrBase(`
+      <!-- ETT entering through trachea, then deviating right into right mainstem - tip at T6 -->
+      <line x1="180" y1="20" x2="180" y2="105" stroke="#e8e8e8" stroke-width="2.5" opacity="0.95"/>
+      <path d="M 180 105 Q 175 130 162 155 Q 150 175 138 195" stroke="#e8e8e8" stroke-width="2.5" fill="none" opacity="0.95"/>
+      <!-- ETT tip marker -->
+      <circle cx="138" cy="195" r="3.5" fill="#c9a84c"/>
+      <text x="148" y="200" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7">TIP IN R MAIN</text>
+      <!-- LEFT lung opacified with volume loss (atelectasis from absent ventilation) -->
+      <ellipse cx="245" cy="170" rx="55" ry="80" fill="#c8c8c8" opacity="0.6"/>
+      <ellipse cx="250" cy="175" rx="42" ry="65" fill="#d8d8d8" opacity="0.5"/>
+      <!-- LEFT hemidiaphragm elevated (volume loss) -->
+      <rect x="200" y="252" width="125" height="12" fill="#0a0a0a"/>
+      <path d="M 200 232 Q 260 218 320 232 L 320 240 Q 260 226 200 240 Z" fill="#3a3a3a" stroke="#c9a84c" stroke-width="0.6"/>
+      <!-- Mediastinal shift toward atelectasis (heart pulled left, but subtle) -->
+      <text x="265" y="160" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">L LUNG WHITE-OUT</text>
+    `, "PORTABLE AP · POST-INTUBATION", "R MAINSTEM INTUBATION", 180, 295),
+    stem: "What is the most likely problem, and what is the appropriate next step?",
+    choices: [
+      "ETT is too high; advance the tube 3 cm and reconfirm position",
+      "ETT is in the right mainstem bronchus; withdraw the tube 3–4 cm and recheck position",
+      "ETT is in the esophagus; remove the tube and reintubate immediately",
+      "Right-sided tension pneumothorax; perform needle decompression",
+      "Right mainstem mucus plug; perform urgent bronchoscopy"
+    ],
+    correct: 1,
+    pct: 82,
+    expCorrect: "The carina is at <strong>T4–T5</strong> on most adults; ideal ETT tip position is 3–5 cm above the carina, generally projecting at <strong>T2–T3</strong>. A tip at T6 is below the carina and almost certainly in the <strong>right mainstem bronchus</strong> (it's straighter and more vertical than the left). Right mainstem intubation causes the entire left lung to atelectatize from absent ventilation, which presents as <em>opacification with volume loss</em> — the trachea may shift toward the collapsed side, the left hemidiaphragm elevates, and breath sounds vanish on the left even though they sound \"equal\" on rapid auscultation (sound transmits from the right). The fix: deflate the cuff, withdraw the tube 3–4 cm, reinflate, reauscultate, and obtain a confirmatory film.",
+    expIncorrect: [
+      "If the ETT were too high, the tip would project above T2 — in this case the issue is the opposite (tube is too deep).",
+      "Esophageal intubation would produce immediate desaturation without breath sounds and absent EtCO₂ on capnography. Persistent ventilation and an ETT seen projecting along the airway (and not lateral to the trachea) makes this less likely. Capnography is the bedside test of record.",
+      "Tension pneumothorax causes lucency (not opacity) of the affected side, mediastinal shift away (not toward) the affected side, and absent ipsilateral breath sounds — not the picture described.",
+      "A mucus plug obstructing the right mainstem would atelectatize the right lung, not the left. The film described shows the opposite distribution from what the answer suggests."
+    ],
+    keyDiscrim: "Quick checklist for every post-intubation film: <strong>(1)</strong> ETT tip 3–5 cm above the carina (carina at T4–T5; tip at T2–T3); <strong>(2)</strong> Symmetric lung aeration; <strong>(3)</strong> NG/OG tip below the diaphragm; <strong>(4)</strong> No pneumothorax. The fastest catastrophe in an intubated patient is unrecognized right mainstem intubation — it presents minutes later as worsening hypoxemia and rising peak pressures despite \"successful\" intubation."
+  },
+
+  {
+    topic: "Mediastinum · Aortic Dissection Screen",
+    vignette: "A 72-year-old man with poorly controlled hypertension presents with abrupt-onset 'tearing' chest pain radiating to his back. BP 188/102 in the right arm, 156/88 in the left arm. There is a new murmur of aortic regurgitation. He is hemodynamically stable but in significant distress. The upright PA CXR shows widening of the upper mediastinum (mediastinum-to-thorax ratio &gt;0.25), loss of the aortic knob contour, and a left apical pleural cap.",
+    imgSvg: cxrBase(`
+      <!-- Widened mediastinum - cover spine area with broad mediastinal shadow -->
+      <path d="M 130 55 L 230 55 L 240 100 L 245 145 L 240 180 L 230 200 L 130 200 L 120 180 L 115 145 L 120 100 Z" fill="#1c1c1c" opacity="0.85" stroke="#c9a84c" stroke-width="1"/>
+      <!-- Lost aortic knob (blurred/absent on left) -->
+      <ellipse cx="220" cy="115" rx="22" ry="14" fill="#2a2a2a" opacity="0.7"/>
+      <text x="248" y="118" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7">↙ KNOB LOST</text>
+      <!-- Left apical pleural cap - opacity at left apex -->
+      <path d="M 230 55 Q 270 60 295 80 L 295 100 Q 270 88 230 85 Z" fill="#c0c0c0" opacity="0.7"/>
+      <text x="265" y="72" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">APICAL CAP</text>
+      <!-- Mediastinum width arrows -->
+      <line x1="115" y1="80" x2="245" y2="80" stroke="#c9a84c" stroke-width="0.8" stroke-dasharray="2,2" opacity="0.8"/>
+      <text x="180" y="72" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">WIDE MEDIASTINUM</text>
+      <!-- Reset trachea to be visible through wider mediastinum -->
+      <rect x="176" y="40" width="8" height="55" fill="#0a0a0a" stroke="#5a5a5a" stroke-width="0.8"/>
+    `, "PA UPRIGHT · CXR", "AORTIC DISSECTION SUSPECTED", 180, 295),
+    stem: "What is the most appropriate next imaging step?",
+    choices: [
+      "Repeat the CXR in 4–6 hours to assess for progression",
+      "Transthoracic echocardiography",
+      "CT angiography of the chest, abdomen, and pelvis",
+      "MR angiography of the thoracic aorta",
+      "Coronary angiography"
+    ],
+    correct: 2,
+    pct: 84,
+    expCorrect: "The clinical picture (tearing chest pain to the back, blood pressure differential between arms, new AR murmur) plus a CXR showing <strong>mediastinal widening, loss of the aortic knob, and a left apical pleural cap</strong> is high-pretest-probability for acute aortic dissection. The first-line confirmatory test is <strong>CT angiography of the chest, abdomen, and pelvis</strong> — it's fast, widely available, characterizes the dissection flap and extent, and identifies branch-vessel involvement that drives surgical decision-making. Transesophageal echo is an alternative (especially in hemodynamic instability that can't tolerate transport), but CTA is the dominant first study where available.",
+    expIncorrect: [
+      "Time-delayed imaging in acute aortic dissection is dangerous — type A dissections carry a 1–2% per hour mortality. Repeat imaging hours later costs lives.",
+      "TTE is insensitive for distal dissection and the ascending aorta is not always well visualized. Transesophageal echo is sensitive, but TTE alone is inadequate.",
+      "MRA has comparable diagnostic accuracy to CTA but is slower, less available, and inappropriate for an unstable or potentially unstable patient. It's a follow-up imaging modality, not an acute one.",
+      "Coronary angiography is for ACS. While dissection can mimic ACS (and can cause MI by occluding the RCA), confirming dissection comes first — anticoagulation/antiplatelet for ACS is catastrophic in dissection."
+    ],
+    keyDiscrim: "The CXR is <em>screening</em> for dissection — it's normal in 10–20% of cases, so a normal film does <strong>not</strong> rule out the diagnosis. In a patient with the classic clinical syndrome (tearing pain, BP differential, new AR, pulse deficit, end-organ malperfusion), proceed to CTA regardless of the CXR. The classic CXR findings — mediastinal widening, lost aortic knob, left apical cap, calcium displacement &gt;1 cm into the aortic knob — raise pretest probability but their absence doesn't lower it enough to forgo definitive imaging."
+  },
+
+  {
+    topic: "Hilar Lymphadenopathy · Differential",
+    vignette: "A 32-year-old previously healthy Black woman presents with 6 weeks of fatigue, dry cough, mild dyspnea on exertion, and erythematous nodular lesions on her shins. She denies fever, weight loss, or night sweats. Exam: bilateral tender nodular lesions on the anterior shins (erythema nodosum); lungs are clear. Vitals normal. CXR shows symmetric, bilateral hilar lymphadenopathy with right paratracheal lymphadenopathy ('1-2-3 sign' or Garland triad). The lung fields are clear.",
+    imgSvg: cxrBase(`
+      <!-- Bilateral symmetric hilar lymphadenopathy - bulky lobulated nodes both sides -->
+      <ellipse cx="135" cy="170" rx="32" ry="26" fill="#9a9a9a" opacity="0.85" stroke="#c9a84c" stroke-width="0.8"/>
+      <ellipse cx="135" cy="170" rx="22" ry="18" fill="#b0b0b0" opacity="0.6"/>
+      <ellipse cx="225" cy="170" rx="32" ry="26" fill="#9a9a9a" opacity="0.85" stroke="#c9a84c" stroke-width="0.8"/>
+      <ellipse cx="225" cy="170" rx="22" ry="18" fill="#b0b0b0" opacity="0.6"/>
+      <!-- Lobulated borders -->
+      <circle cx="123" cy="160" r="9" fill="#9a9a9a" opacity="0.85"/>
+      <circle cx="148" cy="180" r="8" fill="#9a9a9a" opacity="0.85"/>
+      <circle cx="213" cy="160" r="9" fill="#9a9a9a" opacity="0.85"/>
+      <circle cx="237" cy="180" r="8" fill="#9a9a9a" opacity="0.85"/>
+      <!-- Right paratracheal lymphadenopathy (the "1" of 1-2-3 sign) -->
+      <ellipse cx="160" cy="105" rx="14" ry="18" fill="#9a9a9a" opacity="0.85" stroke="#c9a84c" stroke-width="0.8"/>
+      <!-- Annotations marking the 1-2-3 -->
+      <text x="160" y="92" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle" font-weight="bold">1</text>
+      <text x="135" y="148" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle" font-weight="bold">2</text>
+      <text x="225" y="148" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="10" text-anchor="middle" font-weight="bold">3</text>
+      <!-- Clear lung fields -->
+      <text x="75" y="220" fill="#666" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">CLEAR LUNGS</text>
+      <text x="290" y="220" fill="#666" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">CLEAR LUNGS</text>
+    `, "PA UPRIGHT · CXR", "GARLAND TRIAD (1-2-3)", 180, 295),
+    stem: "Which radiographic feature most favors sarcoidosis over the leading alternatives in this differential?",
+    choices: [
+      "Bilateral, symmetric hilar lymphadenopathy with right paratracheal involvement",
+      "Unilateral hilar lymphadenopathy with adjacent consolidation",
+      "Right-sided eggshell calcifications in hilar nodes",
+      "Hilar lymphadenopathy with diffuse miliary nodules",
+      "Anterior mediastinal mass with bilateral hilar fullness"
+    ],
+    correct: 0,
+    pct: 79,
+    expCorrect: "The classic radiographic signature of sarcoidosis stage I disease is <strong>bilateral, symmetric hilar lymphadenopathy ± right paratracheal lymphadenopathy</strong> — the so-called Garland triad or '1-2-3 sign.' Sarcoidosis tends to be remarkably <em>symmetric</em>, which is the single most useful feature distinguishing it from lymphoma, tuberculosis, and metastatic disease — all of which can cause hilar lymphadenopathy but typically asymmetrically. In this patient, the combination of bilateral symmetric hilar adenopathy + erythema nodosum + arthralgias is Löfgren syndrome, an acute presentation of sarcoidosis with excellent prognosis.",
+    expIncorrect: [
+      "Unilateral hilar adenopathy with adjacent consolidation suggests postobstructive pneumonia from a central tumor, primary tuberculosis (Ghon complex), or unilateral lymphadenopathy from metastatic disease — none of these are typical of sarcoid.",
+      "Eggshell calcification is classically associated with <em>silicosis</em> and chronic sarcoidosis, but unilateral eggshell calcification specifically is uncommon — and the case described is acute presentation, not chronic disease.",
+      "Miliary nodules with hilar adenopathy suggests miliary TB or miliary metastases — different disease entirely.",
+      "An anterior mediastinal mass with hilar fullness suggests <em>lymphoma</em> (especially Hodgkin in a young adult). Lymphoma typically produces bulky, asymmetric mediastinal adenopathy, often with an anterior mediastinal mass — not the symmetric hilar-only pattern of sarcoid."
+    ],
+    keyDiscrim: "The differential of bilateral hilar adenopathy — sometimes called 'BHL' — is short and high-yield: <strong>sarcoidosis</strong> (most common, symmetric), <strong>lymphoma</strong> (often asymmetric, bulky, anterior mediastinal mass), <strong>tuberculosis</strong> (often unilateral, with adjacent consolidation), <strong>metastatic disease</strong> (often unilateral, with parenchymal disease), <strong>silicosis/berylliosis</strong> (chronic, with eggshell calcification). Symmetry is the discriminator that points to sarcoid first."
+  },
+
+  {
+    topic: "Free Air · Surgical Emergency",
+    vignette: "An 81-year-old woman with severe diverticular disease and prior abdominal surgeries presents with 12 hours of severe, diffuse abdominal pain, nausea, and one episode of emesis. She is febrile to 38.7°C, HR 118, BP 102/64. Exam: rigid, board-like abdomen with rebound tenderness and absent bowel sounds. An upright PA CXR is obtained, which clearly shows a crescent of lucency under the right hemidiaphragm.",
+    imgSvg: cxrBase(`
+      <!-- Crescent of lucency under RIGHT hemidiaphragm (free intraperitoneal air) -->
+      <path d="M 55 250 Q 110 244 165 250 L 165 262 Q 110 256 55 262 Z" fill="#050505"/>
+      <!-- The lucent crescent: thin dark band sitting just below the right hemidiaphragm -->
+      <path d="M 60 252 Q 110 246 160 252 L 160 260 Q 110 254 60 260 Z" fill="#020202"/>
+      <!-- Highlight outline of the free air crescent -->
+      <path d="M 60 252 Q 110 246 160 252" stroke="#c9a84c" stroke-width="1.2" fill="none" opacity="0.95"/>
+      <path d="M 60 260 Q 110 254 160 260" stroke="#c9a84c" stroke-width="1.2" fill="none" opacity="0.95"/>
+      <!-- Liver shadow below as gray reference (so the crescent is visible against it) -->
+      <path d="M 50 262 Q 110 258 165 262 L 165 310 L 50 310 Z" fill="#222" opacity="0.85"/>
+      <!-- Annotation -->
+      <text x="110" y="278" fill="#c9a84c" font-family="JetBrains Mono, monospace" font-size="7" text-anchor="middle">FREE AIR</text>
+      <line x1="110" y1="270" x2="110" y2="258" stroke="#c9a84c" stroke-width="0.8"/>
+      <!-- Left side: stomach bubble (normal gastric air) for contrast -->
+      <ellipse cx="260" cy="285" rx="25" ry="14" fill="#050505" stroke="#3a3a3a" stroke-width="0.6"/>
+      <text x="260" y="302" fill="#666" font-family="JetBrains Mono, monospace" font-size="6" text-anchor="middle">gastric bubble</text>
+    `, "PA UPRIGHT · CXR", "PNEUMOPERITONEUM", 180, 320),
+    stem: "What is the most likely radiographic finding, and what is the most appropriate next step?",
+    choices: [
+      "Subdiaphragmatic free air; emergent surgical consultation",
+      "Pneumothorax tracking inferiorly; place a chest tube",
+      "Subphrenic abscess; obtain CT-guided drainage",
+      "Chilaiditi syndrome (colonic interposition); obtain CT abdomen to confirm",
+      "Subcutaneous emphysema; no acute intervention required"
+    ],
+    correct: 0,
+    pct: 88,
+    expCorrect: "A crescent of lucency under the right hemidiaphragm on an <em>upright</em> film is <strong>pneumoperitoneum (free intraperitoneal air)</strong> until proven otherwise. In a patient with peritonitis, fever, and a rigid abdomen, this is a <strong>perforated viscus</strong> (most commonly perforated diverticulitis, perforated peptic ulcer, or perforated colon) and requires <em>emergent</em> surgical consultation while resuscitation, broad-spectrum antibiotics, and prep for OR proceed in parallel. Sensitivity of upright CXR for pneumoperitoneum is about 50–80%; left lateral decubitus abdominal films can detect as little as 1 mL.",
+    expIncorrect: [
+      "Pneumothorax doesn't track inferiorly to the subdiaphragmatic space — pleural air is contained by the diaphragm. A skin-fold sign or atypical pneumothorax wouldn't mimic this in the right clinical context.",
+      "A subphrenic abscess is a collection (fluid + gas) under the diaphragm, but it produces an air-fluid level confined to a discrete space — not a thin crescent of free air. CT is the right imaging, but the diagnosis here is perforation, not contained abscess.",
+      "Chilaiditi syndrome is the interposition of bowel (usually colon) between the liver and diaphragm — it produces lucency under the diaphragm that contains <em>haustrations</em> (bowel-wall markings). True free air is featureless. It's worth knowing, but in this clinical context (peritonitis, fever, rigid abdomen), assume perforation first and confirm with CT.",
+      "Subcutaneous emphysema appears in the soft tissues of the chest wall and neck, not under the diaphragm."
+    ],
+    keyDiscrim: "Pseudo-free-air mimics to know: <strong>Chilaiditi</strong> (bowel haustra visible in the air column), <strong>subphrenic abscess</strong> (air-fluid level, not just air), <strong>basilar bullae</strong> (lung, not abdomen), and <strong>fat under the diaphragm</strong> (low density but homogeneous, not gas density). When clinical concern for perforation is high and the upright film is equivocal, CT abdomen with oral and IV contrast is the next step — but don't wait for it before calling surgery."
+  }
+];
+
+/* ============ QBANK STATE ============ */
+let currentQ = 0;
+const userState = questions.map(() => ({ selected: null, locked: false, correct: null }));
+
+function escapeHTML(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const state = userState[currentQ];
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+  document.getElementById('qcounter').textContent = `Question ${currentQ + 1} of ${questions.length}`;
+  document.getElementById('stat-total').textContent = questions.length;
+  updateStats();
+
+  const labsHtml = q.labs && q.labs.length
+    ? `<table class="lab-table">${q.labs.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`
+    : '';
+
+  const imgHtml = q.imgSvg
+    ? `<div class="cxr-img-block">${q.imgSvg}<div class="caption">Schematic — representative findings</div></div>`
+    : '';
+
+  const choicesHtml = q.choices.map((c, i) => {
+    let cls = 'choice';
+    if (state.locked) {
+      cls += ' locked';
+      if (i === q.correct) cls += ' correct';
+      else if (i === state.selected) cls += ' incorrect';
+    } else if (state.selected === i) {
+      cls += ' selected';
+    }
+    return `<li class="${cls}" data-idx="${i}">
+      <span class="letter">${letters[i]}</span>
+      <span>${c}</span>
+    </li>`;
+  }).join('');
+
+  const explanationHtml = state.locked ? renderExplanation(q, state) : '';
+
+  document.getElementById('question-container').innerHTML = `
+    <div class="question-card">
+      <div class="qtopic">${q.topic}</div>
+      <div class="vignette">${q.vignette}</div>
+      ${labsHtml}
+      ${imgHtml}
+      <div class="qstem">${q.stem}</div>
+      <ul class="choices">${choicesHtml}</ul>
+      <div class="submit-row">
+        <button class="btn secondary" id="btn-prev" ${currentQ === 0 ? 'disabled' : ''}>◂ Prev</button>
+        ${state.locked
+          ? `<button class="btn" id="btn-next" ${currentQ === questions.length - 1 ? 'disabled' : ''}>Next ▸</button>`
+          : `<button class="btn" id="btn-submit" ${state.selected === null ? 'disabled' : ''}>Submit</button>`}
+      </div>
+      ${explanationHtml}
+    </div>
+  `;
+
+  attachQHandlers();
+  renderNavigator();
+}
+
+function renderExplanation(q, state) {
+  const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const isRight = state.selected === q.correct;
+  const verdictText = isRight ? '✓ Correct' : '✗ Incorrect';
+  const verdictClass = isRight ? 'right' : 'wrong';
+
+  let i = 0;
+  const choiceExps = q.choices.map((c, idx) => {
+    if (idx === q.correct) {
+      return `<div class="choice-exp is-correct">
+        <span class="label">${letters[idx]} · Correct</span>
+        ${q.expCorrect}
+      </div>`;
+    } else {
+      const txt = q.expIncorrect[i++];
+      return `<div class="choice-exp is-incorrect">
+        <span class="label">${letters[idx]} · Incorrect</span>
+        ${txt}
+      </div>`;
+    }
+  }).join('');
+
+  return `<div class="explanation show">
+    <div class="exp-header">
+      <span class="exp-verdict ${verdictClass}">${verdictText}</span>
+      <div class="pct-bar">
+        <span>${q.pct}% answer correctly</span>
+        <div class="pct-track"><div class="pct-fill" style="width:${q.pct}%"></div></div>
+      </div>
+    </div>
+    <div class="exp-section">
+      <h5>Choice-by-Choice Analysis</h5>
+      ${choiceExps}
+    </div>
+    <div class="key-discrim">${q.keyDiscrim}</div>
+  </div>`;
+}
+
+function attachQHandlers() {
+  document.querySelectorAll('.choice').forEach(el => {
+    el.addEventListener('click', () => {
+      if (userState[currentQ].locked) return;
+      userState[currentQ].selected = parseInt(el.dataset.idx);
+      renderQuestion();
+    });
+  });
+
+  const submit = document.getElementById('btn-submit');
+  if (submit) {
+    submit.addEventListener('click', () => {
+      const state = userState[currentQ];
+      if (state.selected === null) return;
+      state.locked = true;
+      state.correct = (state.selected === questions[currentQ].correct);
+      renderQuestion();
+    });
+  }
+
+  const next = document.getElementById('btn-next');
+  if (next) {
+    next.addEventListener('click', () => {
+      if (currentQ < questions.length - 1) {
+        currentQ++;
+        renderQuestion();
+        window.scrollTo({ top: document.querySelector('#qbank').offsetTop - 20, behavior: 'smooth' });
+      }
+    });
+  }
+
+  const prev = document.getElementById('btn-prev');
+  if (prev) {
+    prev.addEventListener('click', () => {
+      if (currentQ > 0) {
+        currentQ--;
+        renderQuestion();
+        window.scrollTo({ top: document.querySelector('#qbank').offsetTop - 20, behavior: 'smooth' });
+      }
+    });
+  }
+}
+
+function renderNavigator() {
+  const nav = document.getElementById('navigator');
+  nav.innerHTML = questions.map((_, i) => {
+    let cls = 'nav-cell';
+    if (i === currentQ) cls += ' current';
+    else if (userState[i].locked && userState[i].correct) cls += ' right';
+    else if (userState[i].locked && !userState[i].correct) cls += ' wrong';
+    return `<div class="${cls}" data-i="${i}">${i + 1}</div>`;
+  }).join('');
+  nav.querySelectorAll('.nav-cell').forEach(c => {
+    c.addEventListener('click', () => {
+      currentQ = parseInt(c.dataset.i);
+      renderQuestion();
+    });
+  });
+}
+
+function updateStats() {
+  const c = userState.filter(s => s.locked && s.correct).length;
+  const w = userState.filter(s => s.locked && !s.correct).length;
+  document.getElementById('stat-correct').textContent = c;
+  document.getElementById('stat-incorrect').textContent = w;
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
